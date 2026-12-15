@@ -180,6 +180,17 @@ jobs:
             dist/veda-*/veda-tools-manifest.txt
           if-no-files-found: error
 
+      - name: Upload built archives for non-publishing runs
+        if: ${{ inputs.dry_run != true && (github.ref_type != 'tag' || inputs.headless == true) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: "veda-portable-${{ env.RELEASE_VERSION }}${{ env.RELEASE_SUFFIX }}-linux-x86_64"
+          path: |
+            dist/veda-${{ env.RELEASE_VERSION }}${{ env.RELEASE_SUFFIX }}-linux-x86_64.tar.gz
+            dist/veda-${{ env.RELEASE_VERSION }}${{ env.RELEASE_SUFFIX }}-tools-linux-x86_64.tar.gz
+            dist/SHA256SUMS${{ env.RELEASE_SUFFIX }}
+          if-no-files-found: error
+
       - name: Publish GitHub Release
         if: ${{ github.ref_type == 'tag' && inputs.dry_run != true && inputs.headless != true }}
         uses: softprops/action-gh-release@v2
