@@ -12,9 +12,9 @@
 1. **自动拉取并校验开源增强工具（`scripts/fetch-tools.sh --download`）**：自动获取/构建并洁净冒烟验证 Electron v33.4.11、`libslang v12.2` + 独立 `slang` CLI、Verible 静态格式化器、经 `scripts/extract-oss-cad-pack.py` 精简提取的自包含 OSS CAD Suite 运行时（`yosys`、`yosys-abc`、`yosys-smtbmc`、`yosys-slang` `slang.so`、`sby`、`btormc`、`bitwuzla`、`z3`、`ghdl`、`surfer`）以及 `rIC3`。
 2. **构建 `CI-VeriCore`（`vericore-cli`）**：调用 `components/CI-VeriCore/scripts/package-release.sh`（自动复用 `tools/packs/slang/` 缓存），编译基线 x86-64、最小动态链接闭包的 `vericore-cli` 与 `vericore-daemon`。
 3. **构建 `VPlatform` 便携运行时**：自动补齐 `components/VPlatform` 的 `pnpm install --frozen-lockfile`，调用 `components/VPlatform/packaging/runtime/build.sh`（支持 `--headless` 或 `tools/packs/electron/*.zip`）组装私有 `glibc` 加载器、Electron 微端、Rust `vplatform-host` 与 `vp-plugin-vericore`。
-4. **产出轻量核心便携包（`dist/veda-<ver>-linux-x86_64.tar.zst`）**：组合 `VPlatform`、`plugins/vp-plugin-vericore/bin/{vericore-cli,vericore-daemon}`、`tools/wrappers/veda-fsdb-bridge`、品牌图标、许可文件及 `./veda` 顶层启动器（支持 `./veda`、`./veda --selfcheck`、`./veda --doctor-tools`、`./veda vericore ...`），校验零商业宿主工具与零增强工具膨胀。
-5. **产出独立外部增强工具扩展包（`dist/veda-<ver>-tools-linux-x86_64.tar.zst`）**：将 `tools/packs/{oss-cad,permissive,ghdl,surfer}` 与 `licenses/tools-pack/` 打包在同一顶层目录 `veda-<ver>-linux-x86_64/` 下，与核心包同目录解压即可自动覆盖挂载全部 11 项开源增强工具（任一工具缺失即 fail-closed 报错）。
-6. **生成统一 `dist/SHA256SUMS`**：同时校验两份 `.tar.zst` 归档，并在本地 `dist/veda-<ver>-linux-x86_64/` 保留合并就绪目录供 `./bin/veda launch` 直接启动（另支持 `--package-mode core` 与 `--package-mode all-in-one`）。
+4. **产出轻量核心便携包（`dist/veda-<ver>-linux-x86_64.tar.gz`）**：组合 `VPlatform`、`plugins/vp-plugin-vericore/bin/{vericore-cli,vericore-daemon}`、`tools/wrappers/veda-fsdb-bridge`、品牌图标、许可文件及 `./veda` 顶层启动器（支持 `./veda`、`./veda --selfcheck`、`./veda --doctor-tools`、`./veda vericore ...`），校验零商业宿主工具与零增强工具膨胀。
+5. **产出独立外部增强工具扩展包（`dist/veda-<ver>-tools-linux-x86_64.tar.gz`）**：将 `tools/packs/{oss-cad,permissive,ghdl,surfer}` 与 `licenses/tools-pack/` 打包在同一顶层目录 `veda-<ver>-linux-x86_64/` 下，与核心包同目录 `tar -xzf` 解压即可自动覆盖挂载全部 11 项开源增强工具（任一工具缺失即 fail-closed 报错）。
+6. **生成统一 `dist/SHA256SUMS`**：同时校验两份标准 `.tar.gz` 归档（CentOS 7.9 原生 `tar 1.26` 无需 `zstd` 即可直接解压），并在本地 `dist/veda-<ver>-linux-x86_64/` 保留合并就绪目录供 `./bin/veda launch` 直接启动（另支持 `--package-mode core`、`--package-mode all-in-one` 及可选 `--also-zstd`）。
 
 ---
 

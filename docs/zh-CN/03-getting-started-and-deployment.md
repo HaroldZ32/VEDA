@@ -10,8 +10,8 @@
 - **仅运行工具探测与本地门禁（`bin/veda doctor`、`scripts/gates.sh`）**：
   - `git` >= 2.38、`bash`、`node` >= 22.13.0（推荐 Node 24）、`python3`（含 `Pillow` 用于图标校验）。
 - **构建完整便携发行包（`./bin/veda assemble --full`）**：
-  - Rust `1.99.0`（与 `VPlatform` / `CI-VeriCore` `rust-toolchain.toml` 一致）、C++20 编译器（`g++`）、`cmake`、`ninja`、`pnpm` `12.16.1`、`zstd`、`unzip`。
-  - 目标 Linux x86_64 运行基线：**CentOS 7.9（`glibc 2.17`、`kernel 3.10`、免 root、免 FUSE）**，一套交付物同时支持 Rocky 8/9 与 Ubuntu 22.04/24.04。
+  - Rust `1.99.0`（与 `VPlatform` / `CI-VeriCore` `rust-toolchain.toml` 一致）、C++20 编译器（`g++`）、`cmake`、`ninja`、`pnpm` `12.16.1`、`gzip`/`pigz`、`zstd`（仅构建机中间步骤需要）、`unzip`。
+  - 目标 Linux x86_64 运行基线：**CentOS 7.9（`glibc 2.17`、`kernel 3.10`、原生 `tar -xzf` 解压、免 `zstd`/EPEL/root/FUSE）**，一套交付物同时支持 Rocky 8/9 与 Ubuntu 22.04/24.04。
 
 ---
 
@@ -61,13 +61,13 @@ bash scripts/gates.sh --job all
 
 ## 4. 部署到 CentOS 7.9 VNC 服务器与共享 NFS
 
-将 `dist/veda-0.1.0-linux-x86_64.tar.zst`、`dist/veda-0.1.0-tools-linux-x86_64.tar.zst` 与 `dist/SHA256SUMS` 拷贝至目标 Linux 机器（免 root、免 FUSE）：
+将 `dist/veda-0.1.0-linux-x86_64.tar.gz`、`dist/veda-0.1.0-tools-linux-x86_64.tar.gz` 与 `dist/SHA256SUMS` 拷贝至目标 Linux 机器（CentOS 7.9 原生 `tar -xzf` 直接解压，免 `zstd`、免 root、免 FUSE）：
 
 ```bash
 sha256sum --check SHA256SUMS
-zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
+tar -xzf veda-0.1.0-linux-x86_64.tar.gz
 # 按需（推荐）：同目录覆盖解压独立外部增强工具扩展包
-zstd -dc veda-0.1.0-tools-linux-x86_64.tar.zst | tar -xf -
+tar -xzf veda-0.1.0-tools-linux-x86_64.tar.gz
 cd veda-0.1.0-linux-x86_64
 
 # 自检私有 glibc 加载器、0 监听端口与 HostCleanEnv 净化环境

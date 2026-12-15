@@ -10,8 +10,8 @@
 - **For CLI Checks & Gates (`bin/veda doctor`, `scripts/gates.sh`)**:
   - `git` >= 2.38, `bash`, `node` >= 22.13.0 (recommended Node 24), `python3` (with `Pillow` for brand asset verification).
 - **For Building Full Portable Bundles (`./bin/veda assemble --full`)**:
-  - Rust `1.99.0` (matching `VPlatform` & `CI-VeriCore` `rust-toolchain.toml`), C++20 compiler (`g++`), `cmake`, `ninja`, `pnpm` `12.16.1`, `zstd`, `unzip`.
-  - Target Linux x86_64 execution baseline: **CentOS 7.9 (`glibc 2.17`, `kernel 3.10`, no root, no FUSE)** as well as Rocky 8/9 and Ubuntu 22.04/24.04.
+  - Rust `1.99.0` (matching `VPlatform` & `CI-VeriCore` `rust-toolchain.toml`), C++20 compiler (`g++`), `cmake`, `ninja`, `pnpm` `12.16.1`, `gzip`/`pigz`, `zstd` (build-host intermediate staging only), `unzip`.
+  - Target Linux x86_64 execution baseline: **CentOS 7.9 (`glibc 2.17`, `kernel 3.10`, native `tar -xzf`, no `zstd`/EPEL/root/FUSE)** as well as Rocky 8/9 and Ubuntu 22.04/24.04.
 
 ---
 
@@ -61,13 +61,13 @@ In air-gapped IC intranets with no public internet access:
 
 ## 4. Deploying on CentOS 7.9 VNC Servers & Shared NFS
 
-Copy `dist/veda-0.1.0-linux-x86_64.tar.zst`, `dist/veda-0.1.0-tools-linux-x86_64.tar.zst`, and `dist/SHA256SUMS` to the target Linux machine (no root, no FUSE required):
+Copy `dist/veda-0.1.0-linux-x86_64.tar.gz`, `dist/veda-0.1.0-tools-linux-x86_64.tar.gz`, and `dist/SHA256SUMS` to the target Linux machine (uses standard `tar -xzf`; no `zstd`, no EPEL, no root, no FUSE required):
 
 ```bash
 sha256sum --check SHA256SUMS
-zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
+tar -xzf veda-0.1.0-linux-x86_64.tar.gz
 # Optional (recommended): overlay the Enhancement Tools Pack into the same folder
-zstd -dc veda-0.1.0-tools-linux-x86_64.tar.zst | tar -xf -
+tar -xzf veda-0.1.0-tools-linux-x86_64.tar.gz
 cd veda-0.1.0-linux-x86_64
 
 # Self-check private glibc loader, zero TCP ports, and HostCleanEnv scrubbing

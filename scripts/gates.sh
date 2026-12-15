@@ -79,7 +79,7 @@ run_static_lint() {
 
     echo "==> [gate: static-lint] hygiene & secret guard"
     local bad_paths
-    bad_paths="$({ git ls-files; git diff --cached --name-only; } | sort -u | grep -E '(^|/)\.internal/|^evidence/local-|\.libdb$|\.lib$|\.fsdb$|\.AppImage$|\.tar\.zst$|^dist/' || true)"
+    bad_paths="$({ git ls-files; git diff --cached --name-only; } | sort -u | grep -E '(^|/)\.internal/|^evidence/local-|\.libdb$|\.lib$|\.fsdb$|\.AppImage$|\.tar\.zst$|\.tar\.gz$|^dist/' || true)"
     if [[ -n "${bad_paths}" ]]; then
         echo "error: forbidden tracked/staged path(s) detected:" >&2
         echo "${bad_paths}" >&2

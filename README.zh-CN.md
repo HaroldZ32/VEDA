@@ -176,18 +176,18 @@ flowchart TB
 
 ### 方式一：运行预构建双包便携发行版（Linux x86_64 · CentOS 7.9+ / Ubuntu / Rocky）
 
-VEDA 默认采用双包输出，由统一 `SHA256SUMS` 校验：
-- **轻量核心便携包（`veda-0.1.0-linux-x86_64.tar.zst`）**：内置 `VPlatform` 工作台 + Electron 桌面壳 + CentOS 7.9+ 私有 `glibc` 运行时 + `CI-VeriCore`（静态编译 `libslang v12.2`，68 条 Lint 规则）+ `veda-fsdb-bridge`。
-- **独立外部增强工具扩展包（`veda-0.1.0-tools-linux-x86_64.tar.zst`）**：同目录直接解压覆盖进 `veda-0.1.0-linux-x86_64/` 即刻启用全套开源增强工具（`verible-verilog-format`、`slang` CLI、`yosys` + `yosys-slang` `slang.so` + `yosys-smtbmc`、`sby`、`rIC3`、`btormc`、`bitwuzla`、`z3`、`ghdl` VHDL-2008、`surfer`），零手工配置。
+VEDA 默认采用标准 `.tar.gz` 双包输出，由统一 `SHA256SUMS` 校验——CentOS 7.9 原生 `tar -xzf` 直接解压，无需额外安装 `zstd` 或 root 权限：
+- **轻量核心便携包（`veda-0.1.0-linux-x86_64.tar.gz`）**：内置 `VPlatform` 工作台 + Electron 桌面壳 + CentOS 7.9+ 私有 `glibc` 运行时 + `CI-VeriCore`（静态编译 `libslang v12.2`，68 条 Lint 规则）+ `veda-fsdb-bridge`。
+- **独立外部增强工具扩展包（`veda-0.1.0-tools-linux-x86_64.tar.gz`）**：同目录直接解压覆盖进 `veda-0.1.0-linux-x86_64/` 即刻启用全套开源增强工具（`verible-verilog-format`、`slang` CLI、`yosys` + `yosys-slang` `slang.so` + `yosys-smtbmc`、`sby`、`rIC3`、`btormc`、`bitwuzla`、`z3`、`ghdl` VHDL-2008、`surfer`），零手工配置。
 
 ```bash
 sha256sum --check SHA256SUMS
 
-# 1. 解压轻量核心便携包
-zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
+# 1. 解压轻量核心便携包（CentOS 7.9 原生 tar 1.26 开箱直解）
+tar -xzf veda-0.1.0-linux-x86_64.tar.gz
 
 # 2. 按需（推荐）：同目录覆盖解压外部增强工具扩展包，全量工具即刻生效
-zstd -dc veda-0.1.0-tools-linux-x86_64.tar.zst | tar -xf -
+tar -xzf veda-0.1.0-tools-linux-x86_64.tar.gz
 
 cd veda-0.1.0-linux-x86_64
 ./veda --selfcheck

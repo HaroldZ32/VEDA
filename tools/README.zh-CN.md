@@ -27,7 +27,7 @@ tools/packs/
 └── licenses/                      # 上游许可声明（打包进 licenses/tools-pack/）
 ```
 
-运行默认双包模式的 `./bin/veda assemble --full` 时，上述工具会自动打包进独立扩展覆盖包 `dist/veda-<ver>-tools-linux-x86_64.tar.zst`；本机也可继续通过 `~/.veda/local-tools/bin`、宿主 `PATH` 或 `VERICORE_GHDL` 显式覆盖 `ghdl`。
+运行默认双包模式的 `./bin/veda assemble --full` 时，上述工具会自动打包进独立扩展覆盖包 `dist/veda-<ver>-tools-linux-x86_64.tar.gz`（CentOS 7.9 原生 `tar -xzf` 解压）；本机也可继续通过 `~/.veda/local-tools/bin`、宿主 `PATH` 或 `VERICORE_GHDL` 显式覆盖 `ghdl`。
 
 ---
 

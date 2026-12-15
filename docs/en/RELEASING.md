@@ -46,7 +46,7 @@ Allowed types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`,
 1. `git switch dev && git pull --ff-only`, verify clean tree and clean submodules.
 2. Cut freeze branch: `git switch -c release/v<ver>` (version sync, gates, evidence & assembly only — no new features).
 3. Ensure `package.json`, `manifests/versions.env` (`VEDA_VERSION`), and `manifests/components.toml` (`[suite].version`) match `<ver>`.
-4. Run `bash scripts/gates.sh --job all` until 100% green and rehearse `./bin/veda assemble --dry-run` (or `./bin/veda assemble --full` producing `dist/veda-<ver>-linux-x86_64.tar.zst`, `dist/veda-<ver>-tools-linux-x86_64.tar.zst`, and `dist/SHA256SUMS`).
+4. Run `bash scripts/gates.sh --job all` until 100% green and rehearse `./bin/veda assemble --dry-run` (or `./bin/veda assemble --full` producing `dist/veda-<ver>-linux-x86_64.tar.gz`, `dist/veda-<ver>-tools-linux-x86_64.tar.gz`, and `dist/SHA256SUMS`).
 5. Record immutable release verification evidence under `evidence/v<ver>/AC-MATRIX.md` (with timestamp and commit SHA; never overwrite an earlier batch).
 6. Merge `release/v<ver>` into `main` via PR (merge commit), tag `main` with an annotated tag, and push the tag to trigger `.github/workflows/release.yml`:
    ```bash

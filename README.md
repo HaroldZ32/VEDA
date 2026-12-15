@@ -176,18 +176,18 @@ All **16 optional external tools & runtime mounts** supported directly by `VPlat
 
 ### Option A: Run a Prebuilt Dual-Package Portable Distribution (Linux x86_64 · CentOS 7.9+ / Ubuntu / Rocky)
 
-VEDA ships two drop-in archives verified by a single `SHA256SUMS`:
-- **Core Portable Bundle (`veda-0.1.0-linux-x86_64.tar.zst`)**: `VPlatform` workbench + Electron desktop shell + private CentOS 7.9+ `glibc` runtime + `CI-VeriCore` (`vericore-cli` with `libslang v12.2`, 68 Lint rules) + `veda-fsdb-bridge`.
-- **Enhancement Tools Overlay Pack (`veda-0.1.0-tools-linux-x86_64.tar.zst`)**: Extracts straight into the same `veda-0.1.0-linux-x86_64/` directory to unlock `verible-verilog-format`, `slang` CLI, `yosys` + `yosys-slang` (`slang.so`) + `yosys-smtbmc`, `sby`, `rIC3`, `btormc`, `bitwuzla`, `z3`, `ghdl` (VHDL-2008), and `surfer` with zero manual wiring.
+VEDA ships two standard `.tar.gz` drop-in archives verified by a single `SHA256SUMS` — unpackable natively with `tar -xzf` on CentOS 7.9+ with zero `zstd`, EPEL, or root privileges:
+- **Core Portable Bundle (`veda-0.1.0-linux-x86_64.tar.gz`)**: `VPlatform` workbench + Electron desktop shell + private CentOS 7.9+ `glibc` runtime + `CI-VeriCore` (`vericore-cli` with `libslang v12.2`, 68 Lint rules) + `veda-fsdb-bridge`.
+- **Enhancement Tools Overlay Pack (`veda-0.1.0-tools-linux-x86_64.tar.gz`)**: Extracts straight into the same `veda-0.1.0-linux-x86_64/` directory to unlock `verible-verilog-format`, `slang` CLI, `yosys` + `yosys-slang` (`slang.so`) + `yosys-smtbmc`, `sby`, `rIC3`, `btormc`, `bitwuzla`, `z3`, `ghdl` (VHDL-2008), and `surfer` with zero manual wiring.
 
 ```bash
 sha256sum --check SHA256SUMS
 
-# 1. Extract lightweight Core Portable Bundle
-zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
+# 1. Extract lightweight Core Portable Bundle (works natively on CentOS 7.9 tar 1.26)
+tar -xzf veda-0.1.0-linux-x86_64.tar.gz
 
 # 2. Optional (recommended): overlay the complete Enhancement Tools Pack into the same folder
-zstd -dc veda-0.1.0-tools-linux-x86_64.tar.zst | tar -xf -
+tar -xzf veda-0.1.0-tools-linux-x86_64.tar.gz
 
 cd veda-0.1.0-linux-x86_64
 ./veda --selfcheck

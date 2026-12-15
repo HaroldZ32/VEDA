@@ -27,7 +27,7 @@ tools/packs/
 └── licenses/                      # Upstream license notices packaged into licenses/tools-pack/
 ```
 
-When `./bin/veda assemble --full` runs in default `--package-mode dual`, these staged enhancement tools are packed into the drop-in overlay archive `dist/veda-<ver>-tools-linux-x86_64.tar.zst`. Optional local `ghdl` can still be overridden via `~/.veda/local-tools/bin`, host `PATH`, or `VERICORE_GHDL`.
+When `./bin/veda assemble --full` runs in default `--package-mode dual`, these staged enhancement tools are packed into the drop-in overlay archive `dist/veda-<ver>-tools-linux-x86_64.tar.gz` (CentOS 7.9 native `tar -xzf`). Optional local `ghdl` can still be overridden via `~/.veda/local-tools/bin`, host `PATH`, or `VERICORE_GHDL`.
 
 ---
 

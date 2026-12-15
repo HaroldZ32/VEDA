@@ -3,12 +3,12 @@ set -euo pipefail
 
 # Turnkey VEDA Portable Distribution Assembler (Dual-Package by default).
 #
-# Produces relocatable Linux x86_64 archives (CentOS 7.9+ compatible, zero root, zero FUSE):
-#   Package 1 (Core):       dist/veda-<ver>-linux-x86_64.tar.zst
+# Produces relocatable Linux x86_64 `.tar.gz` archives (CentOS 7.9+ native `tar -xzf`, zero zstd/EPEL/root/FUSE):
+#   Package 1 (Core):       dist/veda-<ver>-linux-x86_64.tar.gz
 #     - VPlatform workbench, Rust host supervisor, Electron desktop shell, private glibc runtime
 #     - CI-VeriCore (vericore-cli / vericore-daemon with statically compiled libslang v12.2)
 #     - veda-fsdb-bridge waveform sidecar + top-level `./veda` launcher
-#   Package 2 (Tools Pack): dist/veda-<ver>-tools-linux-x86_64.tar.zst
+#   Package 2 (Tools Pack): dist/veda-<ver>-tools-linux-x86_64.tar.gz
 #     - Drop-in overlay extracting directly into veda-<ver>-linux-x86_64/tools/packs/
 #     - Verible formatter, libslang CLI, Yosys + yosys-slang (slang.so) + yosys-smtbmc,
 #       SymbiYosys (sby), rIC3, Boolector (btormc), Bitwuzla, Z3, GHDL (VHDL-2008), Surfer WCP
@@ -22,6 +22,7 @@ source "${REPO_ROOT}/manifests/versions.env"
 DRY_RUN=0
 HEADLESS=0
 NO_DOWNLOAD=0
+ALSO_ZSTD=0
 PACKAGE_MODE="dual"
 OUT_DIR="${REPO_ROOT}/dist"
 ELECTRON_ARCHIVE=""
@@ -38,6 +39,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-download)
             NO_DOWNLOAD=1
+            shift
+            ;;
+        --also-zstd)
+            ALSO_ZSTD=1
             shift
             ;;
         --package-mode)
@@ -61,7 +66,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         -h|--help)
             cat <<'EOF'
-Usage: assemble-veda.sh [--dry-run | --full] [--package-mode <dual|core|all-in-one>] [--headless] [--no-download] [--electron-archive <zip>] [--out-dir <dir>]
+Usage: assemble-veda.sh [--dry-run | --full] [--package-mode <dual|core|all-in-one>] [--headless] [--no-download] [--also-zstd] [--electron-archive <zip>] [--out-dir <dir>]
 EOF
             exit 0
             ;;
@@ -107,15 +112,15 @@ if [[ "${DRY_RUN}" -eq 1 ]]; then
     echo "[dry-run] Step 1: Ensure enhancement tool pack is staged in ${PACKS_ROOT} (when mode=dual|all-in-one)"
     echo "[dry-run] Step 2: Build CI-VeriCore release archive via components/CI-VeriCore/scripts/package-release.sh"
     echo "[dry-run] Step 3: Install VPlatform pnpm deps (if needed) & build portable runtime via components/VPlatform/packaging/runtime/build.sh"
-    echo "[dry-run] Step 4: Stage Core Bundle (${BUNDLE_NAME}.tar.zst) with vericore-cli, veda-fsdb-bridge, brand icons & ./veda launcher"
+    echo "[dry-run] Step 4: Stage Core Bundle (${BUNDLE_NAME}.tar.gz) with vericore-cli, veda-fsdb-bridge, brand icons & ./veda launcher"
     if [[ "${PACKAGE_MODE}" == "dual" ]]; then
-        echo "[dry-run] Step 5: Stage Enhancement Tools Overlay Pack (${TOOLS_BUNDLE_NAME}.tar.zst) with Verible, slang, Yosys/slang.so/sby, rIC3, btormc, bitwuzla, z3, GHDL & Surfer"
+        echo "[dry-run] Step 5: Stage Enhancement Tools Overlay Pack (${TOOLS_BUNDLE_NAME}.tar.gz) with Verible, slang, Yosys/slang.so/sby, rIC3, btormc, bitwuzla, z3, GHDL & Surfer"
     elif [[ "${PACKAGE_MODE}" == "all-in-one" ]]; then
-        echo "[dry-run] Step 5: Merge Enhancement Tools Pack directly into ${BUNDLE_NAME}.tar.zst"
+        echo "[dry-run] Step 5: Merge Enhancement Tools Pack directly into ${BUNDLE_NAME}.tar.gz"
     else
         echo "[dry-run] Step 5: Core-only mode (skipping Enhancement Tools Pack)"
     fi
-    echo "[dry-run] Step 6: Verify bundle layout, pack reproducible .tar.zst archive(s), and emit ${OUT_DIR}/SHA256SUMS"
+    echo "[dry-run] Step 6: Verify bundle layout, pack reproducible .tar.gz archive(s), and emit ${OUT_DIR}/SHA256SUMS"
     echo "assemble dry-run OK"
     exit 0
 fi
@@ -301,7 +306,7 @@ probe_tool() {
     local bin="\$2"
     shift 2
     if [[ ! -x "\${bin}" ]]; then
-        printf "  [ABSENT] %-22s (not installed — extract veda-${VEDA_VERSION}-tools-linux-${ARCH}.tar.zst to enable)\\n" "\${label}"
+        printf "  [ABSENT] %-22s (not installed — run: tar -xzf veda-${VEDA_VERSION}-tools-linux-${ARCH}.tar.gz)\\n" "\${label}"
         return 1
     fi
     local ver
@@ -361,6 +366,33 @@ exec "\${VEDA_BUNDLE_ROOT}/vplatform" "\$@"
 EOF
 chmod 0755 "${CORE_BUNDLE}/veda"
 
+pack_reproducible_tar_gz() {
+    local parent_dir="$1"
+    local top_name="$2"
+    local out_file="$3"
+    if command -v pigz >/dev/null 2>&1; then
+        LC_ALL=C tar \
+            --sort=name \
+            --mtime="@${SOURCE_DATE_EPOCH}" \
+            --owner=0 \
+            --group=0 \
+            --numeric-owner \
+            -cf - \
+            -C "${parent_dir}" "${top_name}" \
+            | pigz -n -9 > "${out_file}"
+    else
+        LC_ALL=C tar \
+            --sort=name \
+            --mtime="@${SOURCE_DATE_EPOCH}" \
+            --owner=0 \
+            --group=0 \
+            --numeric-owner \
+            -cf - \
+            -C "${parent_dir}" "${top_name}" \
+            | gzip -n -9 > "${out_file}"
+    fi
+}
+
 pack_reproducible_zst() {
     local parent_dir="$1"
     local top_name="$2"
@@ -408,20 +440,31 @@ included_tools=verible-verilog-format,slang,yosys,yosys-abc,yosys-smtbmc,yosys-s
 EOF
 }
 
-echo "==> [5/6] Auditing and packing reproducible archive(s) (mode=${PACKAGE_MODE})..."
+echo "==> [5/6] Auditing and packing reproducible .tar.gz archive(s) (mode=${PACKAGE_MODE})..."
 SUM_FILES=()
+if [[ "${ALSO_ZSTD}" -eq 0 ]]; then
+    rm -f "${OUT_DIR}/${BUNDLE_NAME}.tar.zst" "${OUT_DIR}/${TOOLS_BUNDLE_NAME}.tar.zst"
+fi
 
 if [[ "${PACKAGE_MODE}" == "core" ]]; then
     audit_no_commercial_bins "${CORE_BUNDLE}"
-    pack_reproducible_zst "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.zst"
-    SUM_FILES+=("${BUNDLE_NAME}.tar.zst")
+    pack_reproducible_tar_gz "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.gz"
+    SUM_FILES+=("${BUNDLE_NAME}.tar.gz")
+    if [[ "${ALSO_ZSTD}" -eq 1 ]]; then
+        pack_reproducible_zst "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.zst"
+        SUM_FILES+=("${BUNDLE_NAME}.tar.zst")
+    fi
     rm -rf "${STAGE_DIR}"
     mv "${CORE_BUNDLE}" "${STAGE_DIR}"
 elif [[ "${PACKAGE_MODE}" == "all-in-one" ]]; then
     stage_tools_overlay "${CORE_BUNDLE}"
     audit_no_commercial_bins "${CORE_BUNDLE}"
-    pack_reproducible_zst "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.zst"
-    SUM_FILES+=("${BUNDLE_NAME}.tar.zst")
+    pack_reproducible_tar_gz "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.gz"
+    SUM_FILES+=("${BUNDLE_NAME}.tar.gz")
+    if [[ "${ALSO_ZSTD}" -eq 1 ]]; then
+        pack_reproducible_zst "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.zst"
+        SUM_FILES+=("${BUNDLE_NAME}.tar.zst")
+    fi
     rm -rf "${STAGE_DIR}"
     mv "${CORE_BUNDLE}" "${STAGE_DIR}"
 else
@@ -432,9 +475,13 @@ else
         echo "error: ghdl must live in the Enhancement Tools Overlay Pack, not inside the lightweight Core archive" >&2
         exit 1
     fi
-    echo "    Packing Core Portable Bundle: ${OUT_DIR}/${BUNDLE_NAME}.tar.zst"
-    pack_reproducible_zst "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.zst"
-    SUM_FILES+=("${BUNDLE_NAME}.tar.zst")
+    echo "    Packing Core Portable Bundle: ${OUT_DIR}/${BUNDLE_NAME}.tar.gz"
+    pack_reproducible_tar_gz "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.gz"
+    SUM_FILES+=("${BUNDLE_NAME}.tar.gz")
+    if [[ "${ALSO_ZSTD}" -eq 1 ]]; then
+        pack_reproducible_zst "${CORE_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${BUNDLE_NAME}.tar.zst"
+        SUM_FILES+=("${BUNDLE_NAME}.tar.zst")
+    fi
 
     #   2. Standalone Enhancement Tools Overlay Pack (extracts directly into veda-<ver>-linux-<arch>/)
     TOOLS_ROOT="${TMP_RUN}/tools-overlay"
@@ -448,9 +495,13 @@ else
             exit 1
         fi
     done
-    echo "    Packing Enhancement Tools Overlay Pack: ${OUT_DIR}/${TOOLS_BUNDLE_NAME}.tar.zst"
-    pack_reproducible_zst "${TOOLS_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${TOOLS_BUNDLE_NAME}.tar.zst"
-    SUM_FILES+=("${TOOLS_BUNDLE_NAME}.tar.zst")
+    echo "    Packing Enhancement Tools Overlay Pack: ${OUT_DIR}/${TOOLS_BUNDLE_NAME}.tar.gz"
+    pack_reproducible_tar_gz "${TOOLS_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${TOOLS_BUNDLE_NAME}.tar.gz"
+    SUM_FILES+=("${TOOLS_BUNDLE_NAME}.tar.gz")
+    if [[ "${ALSO_ZSTD}" -eq 1 ]]; then
+        pack_reproducible_zst "${TOOLS_ROOT}" "${BUNDLE_NAME}" "${OUT_DIR}/${TOOLS_BUNDLE_NAME}.tar.zst"
+        SUM_FILES+=("${TOOLS_BUNDLE_NAME}.tar.zst")
+    fi
 
     # Leave merged ready-to-run directory at dist/veda-<ver>-linux-<arch>/ for local `./bin/veda launch`.
     rm -rf "${STAGE_DIR}"
