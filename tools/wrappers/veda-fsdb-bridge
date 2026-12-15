@@ -49,6 +49,7 @@ class SignalRec:
     full_path: str
     width: int
     var_type: str
+    index_range: tuple[int, int] | None = None
     transitions: list[tuple[int, str]] = field(default_factory=list)
 
 
@@ -78,6 +79,41 @@ def format_4state_hex(bits: str) -> str:
         else:
             out.append("X")
     return "".join(out)
+
+
+def pad_logic_bits(raw: str, width: int) -> str:
+    cleaned = raw.strip().upper()
+    if not cleaned:
+        return "X" * max(width, 1)
+    if len(cleaned) < width:
+        pad = cleaned[0] if cleaned[0] in ("X", "Z", "U", "W") else "0"
+        cleaned = (pad * (width - len(cleaned))) + cleaned
+    elif width > 0 and len(cleaned) > width:
+        cleaned = cleaned[-width:]
+    return cleaned
+
+
+def extract_bit_slice(
+    raw_bits: str,
+    width: int,
+    var_range: tuple[int, int] | None,
+    slice_range: tuple[int, int],
+) -> tuple[str, int] | None:
+    padded = pad_logic_bits(raw_bits, width)
+    first, last = var_range if var_range is not None else (width - 1, 0)
+    lo_bound, hi_bound = min(first, last), max(first, last)
+    msb, lsb = slice_range
+    if not (lo_bound <= msb <= hi_bound and lo_bound <= lsb <= hi_bound):
+        return None
+    start = abs(first - msb)
+    end = abs(first - lsb)
+    if start >= len(padded) or end >= len(padded):
+        return None
+    if start <= end:
+        sliced = padded[start : end + 1]
+    else:
+        sliced = padded[end : start + 1][::-1]
+    return sliced, len(sliced)
 
 
 def format_logic_bits(raw: str, width: int, fmt: str) -> str:
@@ -171,10 +207,67 @@ class WaveStore:
             "signal_count": len(self.signals_by_path),
         }
 
+    def _finalize_vars(
+        self, pending_vars: list[tuple[str, str, int, str, str]]
+    ) -> None:
+        parsed_entries: list[
+            tuple[str, str, int, str, str, str, tuple[int, int] | None]
+        ] = []
+        stem_counts: dict[tuple[str, str], int] = {}
+        range_re = re.compile(r"^(.+)(\[(-?\d+):(-?\d+)\])$")
+
+        for scope_path, var_type, width, code, raw_ref in pending_vars:
+            m = range_re.match(raw_ref)
+            if m:
+                msb, lsb = int(m.group(3)), int(m.group(4))
+                if abs(msb - lsb) + 1 == width:
+                    stem = m.group(1)
+                    index_range: tuple[int, int] | None = (msb, lsb)
+                else:
+                    stem = raw_ref
+                    index_range = None
+            else:
+                stem = raw_ref
+                index_range = None
+            parsed_entries.append(
+                (scope_path, var_type, width, code, raw_ref, stem, index_range)
+            )
+            stem_counts[(scope_path, stem)] = stem_counts.get((scope_path, stem), 0) + 1
+
+        handle_id = 1
+        for scope_path, var_type, width, code, raw_ref, stem, index_range in parsed_entries:
+            if stem_counts[(scope_path, stem)] == 1:
+                name = stem
+            else:
+                name = raw_ref
+            base_full = f"{scope_path}.{name}" if scope_path else name
+            full = base_full
+            if full in self.signals_by_path:
+                dup_idx = 2
+                while f"{base_full}#{dup_idx}" in self.signals_by_path:
+                    dup_idx += 1
+                name = f"{name}#{dup_idx}"
+                full = f"{base_full}#{dup_idx}"
+            rec = SignalRec(
+                handle_id=handle_id,
+                code=code,
+                name=name,
+                full_path=full,
+                width=width,
+                var_type=var_type,
+                index_range=index_range,
+            )
+            handle_id += 1
+            self.signals_by_path[full] = rec
+            self.signals_by_code.setdefault(code, []).append(rec)
+            if scope_path in self.scopes:
+                self.scopes[scope_path].signals.append(rec.handle_id)
+
     def _parse_vcd(self, vcd_path: Path) -> None:
         text = vcd_path.read_text(encoding="utf-8", errors="replace")
         scope_stack: list[str] = []
-        handle_id = 1
+        pending_vars: list[tuple[str, str, int, str, str]] = []
+        vars_finalized = False
         in_defs = True
         cur_time_ps = 0
         saw_time = False
@@ -212,27 +305,23 @@ class WaveStore:
                 elif line.startswith("$var"):
                     parts = line.split()
                     # $var wire 8 ! data [7:0] $end
+                    # $var wire 1 # bus [0] $end
                     if len(parts) >= 5:
                         var_type = parts[1]
                         width = int(parts[2]) if parts[2].isdigit() else 1
                         code = parts[3]
-                        name = parts[4]
-                        scope_path = ".".join(scope_stack)
-                        full = f"{scope_path}.{name}" if scope_path else name
-                        rec = SignalRec(
-                            handle_id=handle_id,
-                            code=code,
-                            name=name,
-                            full_path=full,
-                            width=width,
-                            var_type=var_type,
-                        )
-                        handle_id += 1
-                        self.signals_by_path[full] = rec
-                        self.signals_by_code.setdefault(code, []).append(rec)
-                        if scope_path in self.scopes:
-                            self.scopes[scope_path].signals.append(rec.handle_id)
+                        end_idx = parts.index("$end") if "$end" in parts else len(parts)
+                        ref_tokens = parts[4:end_idx]
+                        raw_ref = " ".join(ref_tokens).strip()
+                        raw_ref = re.sub(r"\s*\[\s*", "[", raw_ref)
+                        raw_ref = re.sub(r"\s*:\s*", ":", raw_ref)
+                        raw_ref = re.sub(r"\s*\]", "]", raw_ref)
+                        if raw_ref:
+                            scope_path = ".".join(scope_stack)
+                            pending_vars.append((scope_path, var_type, width, code, raw_ref))
                 elif line.startswith("$enddefinitions"):
+                    self._finalize_vars(pending_vars)
+                    vars_finalized = True
                     in_defs = False
             else:
                 if line.startswith("$"):
@@ -257,6 +346,9 @@ class WaveStore:
                         val, code = parts[0].upper(), parts[1]
                         for rec in self.signals_by_code.get(code, []):
                             rec.transitions.append((cur_time_ps, val))
+
+        if not vars_finalized and pending_vars:
+            self._finalize_vars(pending_vars)
 
     def list_scopes(self, parent_path: str | None) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
@@ -295,25 +387,70 @@ class WaveStore:
                 "full_path": s.full_path,
                 "width": s.width,
                 "var_type": s.var_type,
+                **({"index_range": list(s.index_range)} if s.index_range is not None else {}),
             }
             for s in sliced
         ]
 
-    def value_at(self, rec: SignalRec, time_ps: int, fmt: str) -> str:
+    def _resolve_signal_query(
+        self, query_path: str
+    ) -> tuple[SignalRec, tuple[int, int] | None, int] | None:
+        rec = self.signals_by_path.get(query_path)
+        if rec is not None:
+            return (rec, None, rec.width)
+        m = re.match(r"^(.+)\[\s*(-?\d+)(?:\s*:\s*(-?\d+))?\s*\]$", query_path.strip())
+        if not m:
+            return None
+        base_path = m.group(1)
+        rec = self.signals_by_path.get(base_path)
+        if rec is None:
+            return None
+        msb = int(m.group(2))
+        lsb = int(m.group(3)) if m.group(3) is not None else msb
+        sliced = extract_bit_slice("0" * rec.width, rec.width, rec.index_range, (msb, lsb))
+        if sliced is None:
+            return None
+        return (rec, (msb, lsb), sliced[1])
+
+    def _format_raw_value(
+        self,
+        rec: SignalRec,
+        raw: str,
+        slice_range: tuple[int, int] | None,
+        fmt: str,
+    ) -> str | None:
+        if slice_range is not None:
+            sliced = extract_bit_slice(raw, rec.width, rec.index_range, slice_range)
+            if sliced is None:
+                return None
+            return format_logic_bits(sliced[0], sliced[1], fmt)
+        return format_logic_bits(raw, rec.width, fmt)
+
+    def value_at(
+        self,
+        rec: SignalRec,
+        time_ps: int,
+        fmt: str,
+        slice_range: tuple[int, int] | None = None,
+    ) -> str | None:
         raw = "X"
         for t, v in rec.transitions:
             if t <= time_ps:
                 raw = v
             else:
                 break
-        return format_logic_bits(raw, rec.width, fmt)
+        return self._format_raw_value(rec, raw, slice_range, fmt)
 
     def query_values(self, paths: list[str], time_ps: int, fmt: str) -> dict[str, str]:
         values: dict[str, str] = {}
         for p in paths:
-            rec = self.signals_by_path.get(p)
-            if rec is not None:
-                values[p] = self.value_at(rec, time_ps, fmt)
+            resolved = self._resolve_signal_query(p)
+            if resolved is None:
+                continue
+            rec, slice_range, _width = resolved
+            fv = self.value_at(rec, time_ps, fmt, slice_range)
+            if fv is not None:
+                values[p] = fv
         return values
 
     def query_transitions(
@@ -321,13 +458,16 @@ class WaveStore:
     ) -> list[dict[str, Any]]:
         tracks: list[dict[str, Any]] = []
         for p in paths:
-            rec = self.signals_by_path.get(p)
-            if rec is None:
+            resolved = self._resolve_signal_query(p)
+            if resolved is None:
                 continue
+            rec, slice_range, out_width = resolved
             initial_val: str | None = None
             in_window: list[list[Any]] = []
             for t, v in rec.transitions:
-                fv = format_logic_bits(v, rec.width, fmt)
+                fv = self._format_raw_value(rec, v, slice_range, fmt)
+                if fv is None:
+                    continue
                 if t <= start_ps:
                     initial_val = fv
                 elif t <= end_ps:
@@ -337,8 +477,8 @@ class WaveStore:
             tracks.append(
                 {
                     "handle_id": rec.handle_id,
-                    "path": rec.full_path,
-                    "width": rec.width,
+                    "path": p,
+                    "width": out_width,
                     "initial_value": initial_val,
                     "transitions": in_window,
                 }
