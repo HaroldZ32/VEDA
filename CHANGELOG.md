@@ -10,7 +10,7 @@ All notable changes to **`VEDA`** are documented in this file following [Keep a 
 
 ### Added
 - **Core Submodule Integration (`dev` baseline)**:
-  - Pinned `components/VPlatform` (`dev` @ `dc363fe453f80adc7b20657eb4983498d4265cfd`, `v0.1.0`, MIT).
+  - Pinned `components/VPlatform` (`dev` @ `b52c9422ed2610fd04aa138e532bfa2801adc4ec`, `v0.1.0`, MIT).
   - Pinned `components/CI-VeriCore` (`dev` @ `5162946ec36b2fd4e7237a26a021b29c5cfafd08`, `v0.1.1`, LGPL-2.1-only).
 - **Four-Tier License Isolation & 16-Tool Mounting Architecture**:
   - Added machine-readable `manifests/components.toml` and SHA-256-pinned `manifests/versions.env` registering all 16 real third-party enhancement tools invoked by `VPlatform` and `CI-VeriCore`.

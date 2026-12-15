@@ -8,7 +8,7 @@
 ## 1. Mission & Positioning
 
 **VEDA** is the **MIT-licensed Turnkey Integrator & Distribution Repository** that unifies:
-1. **[`VPlatform`](../../components/VPlatform)** (`MIT`, `dev` @ `dc363fe453f8`, `v0.1.0`) — the engine-neutral `Cordis` + `Dockview` micro-kernel EDA plugin workbench, zero-port `vplatform-host` Rust supervisor, 10 built-in UI/data plugins, MIT `vp-plugin-vericore` adapter, and FUSE-free portable high-version Linux private runtime;
+1. **[`VPlatform`](../../components/VPlatform)** (`MIT`, `dev` @ `b52c9422ed26`, `v0.1.0`) — the engine-neutral `Cordis` + `Dockview` micro-kernel EDA plugin workbench, zero-port `vplatform-host` Rust supervisor, 10 built-in UI/data plugins, MIT `vp-plugin-vericore` adapter, and FUSE-free portable high-version Linux private runtime;
 2. **[`CI-VeriCore`](../../components/CI-VeriCore)** (`LGPL-2.1-only`, `dev` @ `5162946ec36b`, `v0.1.1`) — the headless incremental SystemVerilog / Verilog / VHDL-2008 RTL Lint (68 rules), native LSP 3.17, hierarchy, Graph-RCA, `.vcw.toml` waiver, `.libdb`, `.vcilm`, and Tier-3 Auto-Formal engine (`vericore-cli` / `vericore-daemon`);
 3. **16 Real Mounted Third-Party Enhancement Tools** — every formatter, formal synthesis frontend, formal solver, VHDL worker, runtime shell, SCM/SSH tool, waveform companion, and commercial host bridge that `VPlatform` and `CI-VeriCore` already invoke in code.
 

@@ -17,7 +17,7 @@
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT_(Integrator)-38BDF8?style=flat-square" alt="License: MIT"/></a>
-  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-dev%40dc363fe_(v0.1.0)-0284C7?style=flat-square" alt="VPlatform dev"/></a>
+  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-dev%40b52c942_(v0.1.0)-0284C7?style=flat-square" alt="VPlatform dev"/></a>
   <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/CI--VeriCore-dev%405162946_(v0.1.1)-059669?style=flat-square" alt="CI-VeriCore dev"/></a>
   <a href="./docs/en/01-license-isolation-and-compliance.md"><img src="https://img.shields.io/badge/Isolation-4--Tier_OS_Process-F59E0B?style=flat-square" alt="4-Tier License Isolation"/></a>
   <a href="./docs/en/00-architecture-overview.md"><img src="https://img.shields.io/badge/IPC-Zero_TCP_Ports-8B5CF6?style=flat-square" alt="Zero-Port IPC"/></a>
@@ -66,7 +66,7 @@ However, upstream EDA software spans incompatible license boundaries:
 - **Enhancement tools** span **MIT / Apache-2.0 / ISC / BSD**, **LGPL / MPL**, **GPL-2.0+**, and **Proprietary Commercial EDA** (`VCS`, `Verdi`, `fsdb2vcd`, `SpyGlass`, `Xcelium`, `LSF`).
 
 **`VEDA`** solves this cleanly by acting purely as an **MIT-licensed Turnkey Integrator & Process-Isolated Distribution Orchestrator**:
-- Pins and integrates the latest **`dev`** branches of **`VPlatform`** (`dc363fe`) and **`CI-VeriCore`** (`5162946`) via Git submodules.
+- Pins and integrates the latest **`dev`** branches of **`VPlatform`** (`b52c942`) and **`CI-VeriCore`** (`5162946`) via Git submodules.
 - Mounts **all 16 real third-party enhancement tools & runtime dependencies** that `VPlatform` and `CI-VeriCore` already invoke in code — without fabricating unreleased plugins.
 - Enforces **OS Process Boundaries** + **Dual Execution Environments (`PlatformBundledEnv` vs `HostCleanEnv`)** + **Automated 4-Tier License Isolation Gates** so every license stays cleanly separated under *mere aggregation*.
 
@@ -81,7 +81,7 @@ However, upstream EDA software spans incompatible license boundaries:
 flowchart TB
     subgraph VEDA["VEDA Turnkey Integrator (MIT · Zero Copyleft Linkage)"]
       CLI["bin/veda Orchestrator<br/>doctor · sync · env · fetch-tools · assemble"]
-      VP["components/VPlatform (MIT · dev@dc363fe)<br/>Cordis Micro-Kernel · 10 Built-in Plugins · vp-plugin-vericore<br/>Zero-Port vplatform-host · High-Version Linux Runtime"]
+      VP["components/VPlatform (MIT · dev@b52c942)<br/>Cordis Micro-Kernel · 10 Built-in Plugins · vp-plugin-vericore<br/>Zero-Port vplatform-host · High-Version Linux Runtime"]
       FSDB["tools/wrappers/veda-fsdb-bridge (MIT)<br/>Clean-Room SubprocessWaveBackend JSON-RPC"]
     end
 
@@ -134,7 +134,7 @@ Read the complete compliance analysis in [docs/en/01-license-isolation-and-compl
 
 | Component | Submodule Path | Branch & Pinned Commit | Version | License | Role in VEDA |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **[VPlatform](./components/VPlatform)** | `components/VPlatform` | `dev` @ `dc363fe453f8` | `0.1.0` | `MIT` | Engine-neutral Cordis + Dockview workbench, 10 built-in plugins (`workspace`, `vedit`, `chipinsight`, `schematic`, `waveform`, `vcs`, `search`, `terminal`, `ai-fixer`, `fim`), `vp-plugin-vericore` adapter, zero-port `vplatform-host`, portable Linux runtime |
+| **[VPlatform](./components/VPlatform)** | `components/VPlatform` | `dev` @ `b52c9422ed26` | `0.1.0` | `MIT` | Engine-neutral Cordis + Dockview workbench, 10 built-in plugins (`workspace`, `vedit`, `chipinsight`, `schematic`, `waveform`, `vcs`, `search`, `terminal`, `ai-fixer`, `fim`), `vp-plugin-vericore` adapter, zero-port `vplatform-host`, portable Linux runtime |
 | **[CI-VeriCore](./components/CI-VeriCore)** | `components/CI-VeriCore` | `dev` @ `5162946ec36b` | `0.1.1` | `LGPL-2.1-only` | Incremental RTL Lint (68 rules L1–L4), native LSP 3.17, hierarchy, Graph-RCA, `.vcw.toml` waivers, `.libdb`, `.vcilm`, built-in VHDL-2008 parser, and Tier-3 Auto-Formal engine (`vericore-cli` / `vericore-daemon`) |
 | **[veda-fsdb-bridge](./tools/wrappers/veda-fsdb-bridge)** | `tools/wrappers/veda-fsdb-bridge` | Built-in | `0.1.0` | `MIT` | Clean-room `SubprocessWaveBackend` JSON-RPC 2.0 bridge connecting `VPlatform/crates/vp-wave` to host `fsdb2vcd` (or direct `.vcd`) in `HostCleanEnv` |
 
@@ -280,7 +280,7 @@ All documentation in VEDA is maintained in strict **1:1 English & Simplified Chi
 
 ## Roadmap & Future Plugin Slots
 
-- **`dev` v0.1.0 (Current)**: Turnkey integration of `VPlatform` `dev@dc363fe` + `CI-VeriCore` `dev@5162946` + all 16 real third-party enhancement tool mounts + clean-room `veda-fsdb-bridge` + 4-Tier License Isolation & bilingual doc gates.
+- **`dev` v0.1.0 (Current)**: Turnkey integration of `VPlatform` `dev@b52c942` + `CI-VeriCore` `dev@5162946` + all 16 real third-party enhancement tool mounts + clean-room `veda-fsdb-bridge` + 4-Tier License Isolation & bilingual doc gates.
 - **Future External Plugin Ecosystem (Deferred / Out-of-Tree)**: `VPlatform`'s offline 3-tier plugin discovery (`$VP_ROOT/plugins/`, shared NFS `$VPLATFORM_PLUGIN_PATH`, `~/.vplatform/plugins/`) is ready to mount future independent out-of-tree plugins (such as Scala HDL generators or Python `cocotb` runners) once those independent repositories are released — VEDA intentionally avoids fabricating premature placeholder plugins.
 
 ---

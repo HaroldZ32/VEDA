@@ -10,7 +10,7 @@
 
 ### 新增
 - **核心子模块集成（`dev` 基线）**：
-  - 锁定 `components/VPlatform`（`dev` @ `dc363fe453f80adc7b20657eb4983498d4265cfd`，`v0.1.0`，MIT）。
+  - 锁定 `components/VPlatform`（`dev` @ `b52c9422ed2610fd04aa138e532bfa2801adc4ec`，`v0.1.0`，MIT）。
   - 锁定 `components/CI-VeriCore`（`dev` @ `5162946ec36b2fd4e7237a26a021b29c5cfafd08`，`v0.1.1`，LGPL-2.1-only）。
 - **四级开源协议隔离与 16 项真实工具挂载架构**：
   - 新增机器可读 `manifests/components.toml` 与 SHA-256 锁定 `manifests/versions.env`，登记 `VPlatform` 与 `CI-VeriCore` 实际调用的全部 16 项第三方增强工具。
