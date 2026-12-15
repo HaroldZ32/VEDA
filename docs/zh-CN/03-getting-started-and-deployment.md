@@ -39,23 +39,35 @@ bash scripts/gates.sh --job all
 ```bash
 ./bin/veda fetch-tools --download
 ./bin/veda assemble --full
-# 或无头服务器版（不含 Electron）：
+# 或无头服务器版（产出 veda-0.1.0-headless-linux-x86_64.tar.gz、
+# veda-0.1.0-headless-tools-linux-x86_64.tar.gz 与 SHA256SUMS-headless，不覆盖桌面版）：
 ./bin/veda assemble --full --headless
 # 也支持仅核心包或单包合体模式：
 ./bin/veda assemble --full --package-mode core
 ./bin/veda assemble --full --package-mode all-in-one
 ```
 
-在无公网访问的研发内网中：
-1. 将两份经 SHA-256 锁定的上游离线归档放入 `/shared/eda-cache/`：
-   - `electron-v33.4.11-linux-x64.zip`（`212d431c7c916292311c797cd91f84467c5abd6e6983cf24b162efff64cee8a9`）
-   - `slang-v12.2.tar.gz`（`29c8dee801e489e10f84ebc8a65b641bbcee18614fd183223b35e85c2461b6ab`）
-2. 挂载本地格式化器、形式化工具、`ghdl` 与 `surfer` 并离线装配：
-   ```bash
-   ./bin/veda fetch-tools --scope pack --offline-cache /shared/eda-cache
-   ./bin/veda fetch-tools --scope pack --from-dir /shared/oss-cad-suite/bin
-   ./bin/veda assemble --full --no-download
-   ```
+在无公网访问的研发内网中，可使用以下任一完整离线流程：
+
+- **方案 3A — 迁移预构建 `tools/packs/` 目录（全量双包推荐）**：
+  1. 在联网镜像构建机上运行一次 `./bin/veda fetch-tools --download`，生成完整 `tools/packs/`（含 Electron、`libslang`、Verible、`slang`、OSS CAD Suite 形式化/VHDL/Surfer 运行时与 `rIC3`）。
+  2. 将 `tools/packs/` 拷贝至隔离内网构建机后离线装配：
+     ```bash
+     ./bin/veda assemble --full --no-download
+     ```
+- **方案 3B — 本地缓存与目录挂载（`--offline-cache` + `--from-dir`）**：
+  1. 将两份经 SHA-256 锁定的上游离线归档放入 `/shared/eda-cache/`：
+     - `electron-v33.4.11-linux-x64.zip`（`212d431c7c916292311c797cd91f84467c5abd6e6983cf24b162efff64cee8a9`）
+     - `slang-v12.2.tar.gz`（`29c8dee801e489e10f84ebc8a65b641bbcee18614fd183223b35e85c2461b6ab`）
+  2. 挂载离线缓存与本地增强工具（`--scope pack --from-dir` 会自动识别解压后的 `oss-cad-suite` 目录或扁平二进制目录，一次性补齐 `permissive/bin/*`、`permissive/share/yosys/plugins/slang.so`、`ghdl/bin/ghdl` 与 `surfer/bin/surfer`）：
+     ```bash
+     ./bin/veda fetch-tools --scope pack --offline-cache /shared/eda-cache
+     ./bin/veda fetch-tools --scope pack --from-dir /shared/oss-cad-suite
+     ./bin/veda fetch-tools --scope pack --from-dir /shared/extra-tools/bin   # verible-verilog-format、slang、rIC3
+     ./bin/veda assemble --full --no-download
+     # 若仅构建不含外部增强工具的轻量核心包：
+     ./bin/veda assemble --full --package-mode core --no-download
+     ```
 
 ---
 

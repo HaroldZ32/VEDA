@@ -23,6 +23,7 @@ DRY_RUN=0
 HEADLESS=0
 NO_DOWNLOAD=0
 ALSO_ZSTD=0
+EMIT_LAUNCHER_ONLY=""
 PACKAGE_MODE="dual"
 OUT_DIR="${REPO_ROOT}/dist"
 ELECTRON_ARCHIVE=""
@@ -44,6 +45,11 @@ while [[ $# -gt 0 ]]; do
         --also-zstd)
             ALSO_ZSTD=1
             shift
+            ;;
+        --emit-launcher-only)
+            if [[ $# -lt 2 ]]; then echo "error: --emit-launcher-only requires a file path" >&2; exit 2; fi
+            EMIT_LAUNCHER_ONLY="$2"
+            shift 2
             ;;
         --package-mode)
             if [[ $# -lt 2 ]]; then echo "error: --package-mode requires dual|core|all-in-one" >&2; exit 2; fi
@@ -91,12 +97,167 @@ if [[ "${HEADLESS}" -eq 1 ]]; then
     SUFFIX="-headless"
 fi
 BUNDLE_NAME="veda-${VEDA_VERSION}${SUFFIX}-linux-${ARCH}"
-TOOLS_BUNDLE_NAME="veda-${VEDA_VERSION}-tools-linux-${ARCH}"
+TOOLS_BUNDLE_NAME="veda-${VEDA_VERSION}${SUFFIX}-tools-linux-${ARCH}"
+SUM_FILE="SHA256SUMS${SUFFIX}"
 STAGE_DIR="${OUT_DIR}/${BUNDLE_NAME}"
 VP_DIR="${REPO_ROOT}/components/VPlatform"
 VC_DIR="${REPO_ROOT}/components/CI-VeriCore"
 PACKS_ROOT="${VEDA_PACKS_DIR:-${REPO_ROOT}/tools/packs}"
 WORK_TMP="${REPO_ROOT}/build/tmp"
+
+write_veda_launcher() {
+    local dst="$1"
+    cat > "${dst}" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+VEDA_BUNDLE_ROOT="\$(cd -- "\$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ -z "\${VPLATFORM_VERICORE_BIN:-}" && -x "\${VEDA_BUNDLE_ROOT}/plugins/vp-plugin-vericore/bin/vericore-cli" ]]; then
+    export VPLATFORM_VERICORE_BIN="\${VEDA_BUNDLE_ROOT}/plugins/vp-plugin-vericore/bin/vericore-cli"
+fi
+
+PACK_BIN="\${VEDA_BUNDLE_ROOT}/tools/packs/permissive/bin"
+GHDL_BIN_DIR="\${VEDA_BUNDLE_ROOT}/tools/packs/ghdl/bin"
+SURFER_BIN_DIR="\${VEDA_BUNDLE_ROOT}/tools/packs/surfer/bin"
+
+if [[ -d "\${PACK_BIN}" ]]; then
+    export VERICORE_FORMATTER_DIR="\${VERICORE_FORMATTER_DIR:-\${PACK_BIN}}"
+    export VERICORE_YOSYS_DIR="\${VERICORE_YOSYS_DIR:-\${PACK_BIN}}"
+    export VERICORE_FORMAL_SOLVER_DIR="\${VERICORE_FORMAL_SOLVER_DIR:-\${PACK_BIN}}"
+    case ":\${PATH:-}:" in
+        *":\${PACK_BIN}:"*) ;;
+        *) export PATH="\${PATH:+\${PATH}:}\${PACK_BIN}" ;;
+    esac
+fi
+if [[ -f "\${VEDA_BUNDLE_ROOT}/tools/packs/permissive/share/yosys/plugins/slang.so" || -f "\${VEDA_BUNDLE_ROOT}/tools/packs/oss-cad/share/yosys/plugins/slang.so" ]]; then
+    export VERICORE_YOSYS_SLANG="\${VERICORE_YOSYS_SLANG:-1}"
+fi
+if [[ -x "\${GHDL_BIN_DIR}/ghdl" ]]; then
+    export VERICORE_GHDL="\${VERICORE_GHDL:-\${GHDL_BIN_DIR}/ghdl}"
+    case ":\${PATH:-}:" in
+        *":\${GHDL_BIN_DIR}:"*) ;;
+        *) export PATH="\${PATH:+\${PATH}:}\${GHDL_BIN_DIR}" ;;
+    esac
+fi
+if [[ -x "\${SURFER_BIN_DIR}/surfer" ]]; then
+    export VEDA_SURFER_BIN="\${VEDA_SURFER_BIN:-\${SURFER_BIN_DIR}/surfer}"
+    case ":\${PATH:-}:" in
+        *":\${SURFER_BIN_DIR}:"*) ;;
+        *) export PATH="\${PATH:+\${PATH}:}\${SURFER_BIN_DIR}" ;;
+    esac
+fi
+if [[ -x "\${VEDA_BUNDLE_ROOT}/tools/wrappers/veda-fsdb-bridge" ]]; then
+    export VEDA_FSDB_BRIDGE_BIN="\${VEDA_FSDB_BRIDGE_BIN:-\${VEDA_BUNDLE_ROOT}/tools/wrappers/veda-fsdb-bridge}"
+fi
+
+run_vericore_private() {
+    local loader="\${VEDA_BUNDLE_ROOT}/runtime/ld-linux-x86-64.so.2"
+    local libdir="\${VEDA_BUNDLE_ROOT}/runtime/lib"
+    local vc_bin="\${VEDA_BUNDLE_ROOT}/plugins/vp-plugin-vericore/bin/vericore-cli"
+    if [[ -z "\${GLIBC_TUNABLES:-}" ]]; then
+        export GLIBC_TUNABLES="glibc.pthread.rseq=0"
+    elif [[ ":\${GLIBC_TUNABLES}:" != *":glibc.pthread.rseq="* ]]; then
+        export GLIBC_TUNABLES="\${GLIBC_TUNABLES}:glibc.pthread.rseq=0"
+    fi
+    exec env -u LD_LIBRARY_PATH -u LD_PRELOAD "\${loader}" --library-path "\${libdir}" "\${vc_bin}" "\$@"
+}
+
+probe_tool() {
+    local label="\$1"
+    local bin="\$2"
+    shift 2
+    if [[ ! -x "\${bin}" ]]; then
+        printf "  [ABSENT] %-22s (not installed — run: tar -xzf ${TOOLS_BUNDLE_NAME}.tar.gz)\\n" "\${label}"
+        return 1
+    fi
+    local ver
+    if ver="\$("\${bin}" "\$@" 2>&1)"; then
+        ver="\${ver%%\$'\n'*}"
+        printf "  [READY ] %-22s %s\\n" "\${label}" "\${ver:0:88}"
+        return 0
+    else
+        printf "  [ERROR ] %-22s failed to execute (%s)\\n" "\${label}" "\${bin}"
+        return 2
+    fi
+}
+
+case "\${1:-}" in
+    --version|-V)
+        echo "VEDA ${VEDA_VERSION} (VPlatform ${VPLATFORM_VERSION}@${VPLATFORM_COMMIT_SHA:0:7} + CI-VeriCore ${VERICORE_VERSION}@${VERICORE_COMMIT_SHA:0:7})"
+        exit 0
+        ;;
+    vericore)
+        shift
+        run_vericore_private "\$@"
+        ;;
+    --doctor-tools)
+        shift
+        require_tools=0
+        [[ "\${1:-}" == "--require-tools" ]] && require_tools=1
+        echo "VEDA Portable Bundle Tool Status (\${VEDA_BUNDLE_ROOT})"
+        core_rc=0
+        missing_rc=0
+        vc_json=""
+        if vc_json="\$(( run_vericore_private rule-list --format json ) 2>/dev/null)" && \
+           rule_count="\$(printf '%s\\n' "\${vc_json}" | grep -c '"id":' || true)" && \
+           [[ "\${rule_count}" -gt 0 ]]; then
+            printf "  [READY ] %-22s %s rules registered (private glibc loader)\\n" "vericore-cli" "\${rule_count}"
+        else
+            printf "  [ERROR ] %-22s failed to execute via private glibc loader\\n" "vericore-cli"
+            core_rc=2
+        fi
+        probe_tool "veda-fsdb-bridge" "\${VEDA_BUNDLE_ROOT}/tools/wrappers/veda-fsdb-bridge" --version || core_rc=2
+
+        check_opt_tool() {
+            local st=0
+            probe_tool "\$@" || st=\$?
+            if [[ "\${st}" -eq 1 ]]; then
+                missing_rc=1
+            elif [[ "\${st}" -ne 0 ]]; then
+                core_rc=2
+            fi
+        }
+
+        check_opt_tool "verible-verilog-format" "\${PACK_BIN}/verible-verilog-format" --version
+        check_opt_tool "slang" "\${PACK_BIN}/slang" --version
+        check_opt_tool "yosys" "\${PACK_BIN}/yosys" -V
+        if [[ ! -x "\${PACK_BIN}/yosys" ]] || { [[ ! -f "\${VEDA_BUNDLE_ROOT}/tools/packs/permissive/share/yosys/plugins/slang.so" ]] && [[ ! -f "\${VEDA_BUNDLE_ROOT}/tools/packs/oss-cad/share/yosys/plugins/slang.so" ]]; }; then
+            printf "  [ABSENT] %-22s (not installed — run: tar -xzf ${TOOLS_BUNDLE_NAME}.tar.gz)\\n" "yosys-slang"
+            missing_rc=1
+        elif yosys_help="\$("\${PACK_BIN}/yosys" -m slang -p "help read_slang" 2>/dev/null)" && [[ "\${yosys_help}" == *"read_slang"* ]]; then
+            printf "  [READY ] %-22s read_slang plugin verified\\n" "yosys-slang"
+        else
+            printf "  [ERROR ] %-22s slang.so present but failed to load in yosys\\n" "yosys-slang"
+            core_rc=2
+        fi
+        check_opt_tool "yosys-smtbmc" "\${PACK_BIN}/yosys-smtbmc" --help
+        check_opt_tool "sby" "\${PACK_BIN}/sby" --help
+        check_opt_tool "rIC3" "\${PACK_BIN}/rIC3" --version
+        check_opt_tool "btormc" "\${PACK_BIN}/btormc" --help
+        check_opt_tool "bitwuzla" "\${PACK_BIN}/bitwuzla" --version
+        check_opt_tool "z3" "\${PACK_BIN}/z3" --version
+        check_opt_tool "ghdl" "\${GHDL_BIN_DIR}/ghdl" --version
+        check_opt_tool "surfer" "\${SURFER_BIN_DIR}/surfer" --version
+        if [[ "\${core_rc}" -ne 0 ]]; then
+            exit "\${core_rc}"
+        fi
+        if [[ "\${require_tools}" -eq 1 && "\${missing_rc}" -ne 0 ]]; then
+            exit "\${missing_rc}"
+        fi
+        exit 0
+        ;;
+esac
+
+exec "\${VEDA_BUNDLE_ROOT}/vplatform" "\$@"
+EOF
+    chmod 0755 "${dst}"
+}
+
+if [[ -n "${EMIT_LAUNCHER_ONLY}" ]]; then
+    mkdir -p "$(dirname -- "${EMIT_LAUNCHER_ONLY}")"
+    write_veda_launcher "${EMIT_LAUNCHER_ONLY}"
+    exit 0
+fi
 
 if [[ -z "${ELECTRON_ARCHIVE}" && -f "${PACKS_ROOT}/electron/electron-v${VPLATFORM_ELECTRON_VERSION}-linux-x64.zip" ]]; then
     ELECTRON_ARCHIVE="${PACKS_ROOT}/electron/electron-v${VPLATFORM_ELECTRON_VERSION}-linux-x64.zip"
@@ -120,7 +281,7 @@ if [[ "${DRY_RUN}" -eq 1 ]]; then
     else
         echo "[dry-run] Step 5: Core-only mode (skipping Enhancement Tools Pack)"
     fi
-    echo "[dry-run] Step 6: Verify bundle layout, pack reproducible .tar.gz archive(s), and emit ${OUT_DIR}/SHA256SUMS"
+    echo "[dry-run] Step 6: Verify bundle layout, pack reproducible .tar.gz archive(s), and emit ${OUT_DIR}/${SUM_FILE}"
     echo "assemble dry-run OK"
     exit 0
 fi
@@ -246,125 +407,7 @@ mode=$( [[ ${HEADLESS} -eq 1 ]] && echo headless || echo desktop )
 source_date_epoch=${SOURCE_DATE_EPOCH}
 EOF
 
-cat > "${CORE_BUNDLE}/veda" <<EOF
-#!/usr/bin/env bash
-set -euo pipefail
-VEDA_BUNDLE_ROOT="\$(cd -- "\$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
-
-if [[ -z "\${VPLATFORM_VERICORE_BIN:-}" && -x "\${VEDA_BUNDLE_ROOT}/plugins/vp-plugin-vericore/bin/vericore-cli" ]]; then
-    export VPLATFORM_VERICORE_BIN="\${VEDA_BUNDLE_ROOT}/plugins/vp-plugin-vericore/bin/vericore-cli"
-fi
-
-PACK_BIN="\${VEDA_BUNDLE_ROOT}/tools/packs/permissive/bin"
-GHDL_BIN_DIR="\${VEDA_BUNDLE_ROOT}/tools/packs/ghdl/bin"
-SURFER_BIN_DIR="\${VEDA_BUNDLE_ROOT}/tools/packs/surfer/bin"
-
-if [[ -d "\${PACK_BIN}" ]]; then
-    export VERICORE_FORMATTER_DIR="\${VERICORE_FORMATTER_DIR:-\${PACK_BIN}}"
-    export VERICORE_YOSYS_DIR="\${VERICORE_YOSYS_DIR:-\${PACK_BIN}}"
-    export VERICORE_FORMAL_SOLVER_DIR="\${VERICORE_FORMAL_SOLVER_DIR:-\${PACK_BIN}}"
-    case ":\${PATH:-}:" in
-        *":\${PACK_BIN}:"*) ;;
-        *) export PATH="\${PATH:+\${PATH}:}\${PACK_BIN}" ;;
-    esac
-fi
-if [[ -f "\${VEDA_BUNDLE_ROOT}/tools/packs/permissive/share/yosys/plugins/slang.so" || -f "\${VEDA_BUNDLE_ROOT}/tools/packs/oss-cad/share/yosys/plugins/slang.so" ]]; then
-    export VERICORE_YOSYS_SLANG="\${VERICORE_YOSYS_SLANG:-1}"
-fi
-if [[ -x "\${GHDL_BIN_DIR}/ghdl" ]]; then
-    export VERICORE_GHDL="\${VERICORE_GHDL:-\${GHDL_BIN_DIR}/ghdl}"
-    case ":\${PATH:-}:" in
-        *":\${GHDL_BIN_DIR}:"*) ;;
-        *) export PATH="\${PATH:+\${PATH}:}\${GHDL_BIN_DIR}" ;;
-    esac
-fi
-if [[ -x "\${SURFER_BIN_DIR}/surfer" ]]; then
-    export VEDA_SURFER_BIN="\${VEDA_SURFER_BIN:-\${SURFER_BIN_DIR}/surfer}"
-    case ":\${PATH:-}:" in
-        *":\${SURFER_BIN_DIR}:"*) ;;
-        *) export PATH="\${PATH:+\${PATH}:}\${SURFER_BIN_DIR}" ;;
-    esac
-fi
-if [[ -x "\${VEDA_BUNDLE_ROOT}/tools/wrappers/veda-fsdb-bridge" ]]; then
-    export VEDA_FSDB_BRIDGE_BIN="\${VEDA_FSDB_BRIDGE_BIN:-\${VEDA_BUNDLE_ROOT}/tools/wrappers/veda-fsdb-bridge}"
-fi
-
-run_vericore_private() {
-    local loader="\${VEDA_BUNDLE_ROOT}/runtime/ld-linux-x86-64.so.2"
-    local libdir="\${VEDA_BUNDLE_ROOT}/runtime/lib"
-    local vc_bin="\${VEDA_BUNDLE_ROOT}/plugins/vp-plugin-vericore/bin/vericore-cli"
-    if [[ -z "\${GLIBC_TUNABLES:-}" ]]; then
-        export GLIBC_TUNABLES="glibc.pthread.rseq=0"
-    elif [[ ":\${GLIBC_TUNABLES}:" != *":glibc.pthread.rseq="* ]]; then
-        export GLIBC_TUNABLES="\${GLIBC_TUNABLES}:glibc.pthread.rseq=0"
-    fi
-    exec env -u LD_LIBRARY_PATH -u LD_PRELOAD "\${loader}" --library-path "\${libdir}" "\${vc_bin}" "\$@"
-}
-
-probe_tool() {
-    local label="\$1"
-    local bin="\$2"
-    shift 2
-    if [[ ! -x "\${bin}" ]]; then
-        printf "  [ABSENT] %-22s (not installed — run: tar -xzf veda-${VEDA_VERSION}-tools-linux-${ARCH}.tar.gz)\\n" "\${label}"
-        return 1
-    fi
-    local ver
-    if ver="\$("\${bin}" "\$@" 2>&1)"; then
-        ver="\${ver%%\$'\n'*}"
-        printf "  [READY ] %-22s %s\\n" "\${label}" "\${ver:0:88}"
-        return 0
-    else
-        printf "  [ERROR ] %-22s failed to execute (%s)\\n" "\${label}" "\${bin}"
-        return 2
-    fi
-}
-
-case "\${1:-}" in
-    --version|-V)
-        echo "VEDA ${VEDA_VERSION} (VPlatform ${VPLATFORM_VERSION}@${VPLATFORM_COMMIT_SHA:0:7} + CI-VeriCore ${VERICORE_VERSION}@${VERICORE_COMMIT_SHA:0:7})"
-        exit 0
-        ;;
-    vericore)
-        shift
-        run_vericore_private "\$@"
-        ;;
-    --doctor-tools)
-        shift
-        require_tools=0
-        [[ "\${1:-}" == "--require-tools" ]] && require_tools=1
-        echo "VEDA Portable Bundle Tool Status (\${VEDA_BUNDLE_ROOT})"
-        rule_count="\$(run_vericore_private rule-list --format json 2>/dev/null | grep -c '"id":' || echo 0)"
-        printf "  [READY ] %-22s %s rules registered (private glibc loader)\\n" "vericore-cli" "\${rule_count}"
-        probe_tool "veda-fsdb-bridge" "\${VEDA_BUNDLE_ROOT}/tools/wrappers/veda-fsdb-bridge" --version || true
-        rc=0
-        probe_tool "verible-verilog-format" "\${PACK_BIN}/verible-verilog-format" --version || rc=1
-        probe_tool "slang" "\${PACK_BIN}/slang" --version || rc=1
-        probe_tool "yosys" "\${PACK_BIN}/yosys" -V || rc=1
-        if [[ -x "\${PACK_BIN}/yosys" ]] && yosys_help="\$("\${PACK_BIN}/yosys" -m slang -p "help read_slang" 2>/dev/null)" && [[ "\${yosys_help}" == *"read_slang"* ]]; then
-            printf "  [READY ] %-22s read_slang plugin verified\\n" "yosys-slang"
-        else
-            printf "  [ABSENT] %-22s (slang.so not loaded)\\n" "yosys-slang"
-            rc=1
-        fi
-        probe_tool "yosys-smtbmc" "\${PACK_BIN}/yosys-smtbmc" --help || rc=1
-        probe_tool "sby" "\${PACK_BIN}/sby" --help || rc=1
-        probe_tool "rIC3" "\${PACK_BIN}/rIC3" --version || rc=1
-        probe_tool "btormc" "\${PACK_BIN}/btormc" --help || rc=1
-        probe_tool "bitwuzla" "\${PACK_BIN}/bitwuzla" --version || rc=1
-        probe_tool "z3" "\${PACK_BIN}/z3" --version || rc=1
-        probe_tool "ghdl" "\${GHDL_BIN_DIR}/ghdl" --version || rc=1
-        probe_tool "surfer" "\${SURFER_BIN_DIR}/surfer" --version || rc=1
-        if [[ "\${require_tools}" -eq 1 ]]; then
-            exit "\${rc}"
-        fi
-        exit 0
-        ;;
-esac
-
-exec "\${VEDA_BUNDLE_ROOT}/vplatform" "\$@"
-EOF
-chmod 0755 "${CORE_BUNDLE}/veda"
+write_veda_launcher "${CORE_BUNDLE}/veda"
 
 pack_reproducible_tar_gz() {
     local parent_dir="$1"
@@ -509,11 +552,11 @@ else
     cp -a "${TOOLS_BUNDLE}/." "${STAGE_DIR}/"
 fi
 
-echo "==> [6/6] Generating and verifying ${OUT_DIR}/SHA256SUMS..."
+echo "==> [6/6] Generating and verifying ${OUT_DIR}/${SUM_FILE}..."
 (
     cd "${OUT_DIR}"
-    LC_ALL=C sha256sum "${SUM_FILES[@]}" > "SHA256SUMS"
-    sha256sum -c "SHA256SUMS"
-    ls -lh "${SUM_FILES[@]}" "SHA256SUMS"
+    LC_ALL=C sha256sum "${SUM_FILES[@]}" > "${SUM_FILE}"
+    sha256sum -c "${SUM_FILE}"
+    ls -lh "${SUM_FILES[@]}" "${SUM_FILE}"
 )
 echo "==> Assembled VEDA portable distribution in ${OUT_DIR}"

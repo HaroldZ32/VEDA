@@ -672,19 +672,96 @@ if [[ "${SCOPE}" == "pack" ]]; then
             echo "error: --from-dir does not exist: ${FROM_DIR}" >&2
             exit 1
         fi
-        stage_from_local_dir "${FROM_DIR}" "${PACK_BIN_DIR}" "${PACK_BINS[@]}"
-        for slang_so in "${FROM_DIR}/slang.so" "${FROM_DIR}/share/yosys/plugins/slang.so" "${FROM_DIR}/lib/yosys/plugins/slang.so"; do
-            if [[ -f "${slang_so}" ]]; then
-                if [[ "${DRY_RUN}" -eq 1 ]]; then
-                    echo "[dry-run] install -m 0644 '${slang_so}' '${PACK_YOSYS_PLUG}/slang.so'"
-                else
-                    mkdir -p "${PACK_YOSYS_PLUG}"
-                    install -m 0644 "${slang_so}" "${PACK_YOSYS_PLUG}/slang.so"
-                    echo "staged: ${PACK_YOSYS_PLUG}/slang.so"
+
+        # If FROM_DIR (or its parent when FROM_DIR ends in /bin) is a full oss-cad-suite tree,
+        # extract its self-contained formal + VHDL + Surfer runtime closure cleanly.
+        OSS_SRC_ROOT=""
+        if [[ -f "${FROM_DIR}/libexec/yosys" && -f "${FROM_DIR}/lib/ld-linux-x86-64.so.2" ]]; then
+            OSS_SRC_ROOT="${FROM_DIR}"
+        elif [[ "$(basename -- "${FROM_DIR}")" == "bin" ]] && \
+             [[ -f "${FROM_DIR}/../libexec/yosys" && -f "${FROM_DIR}/../lib/ld-linux-x86-64.so.2" ]]; then
+            OSS_SRC_ROOT="$(cd -- "${FROM_DIR}/.." && pwd)"
+        fi
+
+        OSS_STAGED=0
+        if [[ -n "${OSS_SRC_ROOT}" ]]; then
+            OSS_DEST="${PACKS_ROOT}/oss-cad"
+            if [[ "${DRY_RUN}" -eq 1 ]]; then
+                echo "[dry-run] extract-oss-cad-pack.py --unpacked-dir '${OSS_SRC_ROOT}' --dest '${OSS_DEST}'"
+            else
+                python3 "${REPO_ROOT}/scripts/extract-oss-cad-pack.py" \
+                    --unpacked-dir "${OSS_SRC_ROOT}" \
+                    --dest "${OSS_DEST}"
+                for tool_name in yosys yosys-abc yosys-smtbmc sby btormc bitwuzla z3; do
+                    if [[ -x "${OSS_DEST}/bin/${tool_name}" ]]; then
+                        write_oss_cad_forwarder "${PACK_BIN_DIR}/${tool_name}" "${tool_name}"
+                    fi
+                done
+                if [[ -x "${OSS_DEST}/bin/ghdl" ]]; then
+                    write_oss_cad_forwarder "${PACKS_ROOT}/ghdl/bin/ghdl" "ghdl"
                 fi
-                break
+                if [[ -x "${OSS_DEST}/libexec/surfer" && -x "${OSS_DEST}/lib/ld-linux-x86-64.so.2" ]]; then
+                    mkdir -p "${PACKS_ROOT}/surfer/bin"
+                    cat > "${PACKS_ROOT}/surfer/bin/surfer" <<'EOF'
+#!/usr/bin/env sh
+set -eu
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+OSS_CAD_DIR="$(CDPATH= cd -- "${SCRIPT_DIR}/../../oss-cad" && pwd)"
+BUNDLE_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../../.." 2>/dev/null && pwd || true)"
+LIB_PATH="${OSS_CAD_DIR}/lib"
+if [ -n "${BUNDLE_ROOT}" ] && [ -d "${BUNDLE_ROOT}/shell/electron/syslib" ]; then
+    LIB_PATH="${LIB_PATH}:${BUNDLE_ROOT}/shell/electron/syslib"
+fi
+export GLIBC_TUNABLES="${GLIBC_TUNABLES:-glibc.pthread.rseq=0}"
+exec env -u LD_LIBRARY_PATH -u LD_PRELOAD \
+    "${OSS_CAD_DIR}/lib/ld-linux-x86-64.so.2" --library-path "${LIB_PATH}" \
+    "${OSS_CAD_DIR}/libexec/surfer" "$@"
+EOF
+                    chmod 0755 "${PACKS_ROOT}/surfer/bin/surfer"
+                elif [[ -x "${OSS_DEST}/bin/surfer" ]]; then
+                    write_oss_cad_forwarder "${PACKS_ROOT}/surfer/bin/surfer" "surfer"
+                fi
+                if [[ -f "${OSS_DEST}/share/yosys/plugins/slang.so" ]]; then
+                    mkdir -p "${PACK_YOSYS_PLUG}"
+                    ln -sfn "../../../../oss-cad/share/yosys/plugins/slang.so" "${PACK_YOSYS_PLUG}/slang.so"
+                fi
+                OSS_STAGED=1
             fi
-        done
+        fi
+
+        if [[ "${OSS_STAGED}" -eq 0 ]]; then
+            stage_from_local_dir "${FROM_DIR}" "${PACK_BIN_DIR}" "${PACK_BINS[@]}"
+        else
+            # Stage any extra standalone tools (e.g. verible-verilog-format, slang, rIC3) alongside OSS CAD Suite.
+            stage_from_local_dir "${FROM_DIR}" "${PACK_BIN_DIR}" verible-verilog-format slang slang-format rIC3 ric3 vericore-vhdl-worker rust_hdl_worker
+        fi
+
+        if [[ ! -e "${PACK_YOSYS_PLUG}/slang.so" ]]; then
+            for slang_so in \
+                "${FROM_DIR}/slang.so" \
+                "${FROM_DIR}/share/yosys/plugins/slang.so" \
+                "${FROM_DIR}/lib/yosys/plugins/slang.so" \
+                "${FROM_DIR}/../share/yosys/plugins/slang.so" \
+                "${FROM_DIR}/../lib/yosys/plugins/slang.so"; do
+                if [[ -f "${slang_so}" ]]; then
+                    if [[ "${DRY_RUN}" -eq 1 ]]; then
+                        echo "[dry-run] install -m 0644 '${slang_so}' '${PACK_YOSYS_PLUG}/slang.so'"
+                    else
+                        mkdir -p "${PACK_YOSYS_PLUG}"
+                        install -m 0644 "${slang_so}" "${PACK_YOSYS_PLUG}/slang.so"
+                        echo "staged: ${PACK_YOSYS_PLUG}/slang.so"
+                    fi
+                    break
+                fi
+            done
+        fi
+
+        if [[ ! -x "${PACKS_ROOT}/ghdl/bin/ghdl" ]]; then
+            stage_from_local_dir "${FROM_DIR}" "${PACKS_ROOT}/ghdl/bin" ghdl
+        fi
+        if [[ ! -x "${PACKS_ROOT}/surfer/bin/surfer" ]]; then
+            stage_from_local_dir "${FROM_DIR}" "${PACKS_ROOT}/surfer/bin" surfer
+        fi
     fi
 
     if [[ -n "${OFFLINE_CACHE}" ]]; then

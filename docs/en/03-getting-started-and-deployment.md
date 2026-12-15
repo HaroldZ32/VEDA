@@ -39,23 +39,35 @@ On a connected Ubuntu 24.04/26.04 build host, one command downloads, builds, smo
 ```bash
 ./bin/veda fetch-tools --download
 ./bin/veda assemble --full
-# Or headless server Core + Tools archives (no Electron):
+# Or headless server Core + Tools archives (emits veda-0.1.0-headless-linux-x86_64.tar.gz,
+# veda-0.1.0-headless-tools-linux-x86_64.tar.gz, and SHA256SUMS-headless without overwriting desktop builds):
 ./bin/veda assemble --full --headless
 # Or Core-only / All-in-One mode:
 ./bin/veda assemble --full --package-mode core
 ./bin/veda assemble --full --package-mode all-in-one
 ```
 
-In air-gapped IC intranets with no public internet access:
-1. Pre-stage the two SHA-256-pinned upstream archives into `/shared/eda-cache/`:
-   - `electron-v33.4.11-linux-x64.zip` (`212d431c7c916292311c797cd91f84467c5abd6e6983cf24b162efff64cee8a9`)
-   - `slang-v12.2.tar.gz` (`29c8dee801e489e10f84ebc8a65b641bbcee18614fd183223b35e85c2461b6ab`)
-2. Stage prebuilt enhancement binaries (`verible-verilog-format`, `slang`, `yosys`, `sby`, `rIC3`, `btormc`, `bitwuzla`, `z3`, `slang.so`, `ghdl`, `surfer`):
-   ```bash
-   ./bin/veda fetch-tools --scope pack --offline-cache /shared/eda-cache
-   ./bin/veda fetch-tools --scope pack --from-dir /shared/oss-cad-suite/bin
-   ./bin/veda assemble --full --no-download
-   ```
+In air-gapped IC intranets with no public internet access, use either complete offline workflow:
+
+- **Option 3A — Pre-staged `tools/packs/` transfer (recommended for full dual-pack)**:
+  1. Run `./bin/veda fetch-tools --download` once on an internet-connected mirror host to populate `tools/packs/` (with Electron, `libslang`, Verible, `slang`, OSS CAD Suite formal/VHDL/Surfer runtime, and `rIC3`).
+  2. Copy `tools/packs/` onto the air-gapped build host and assemble completely offline:
+     ```bash
+     ./bin/veda assemble --full --no-download
+     ```
+- **Option 3B — Local cache & directory staging (`--offline-cache` + `--from-dir`)**:
+  1. Place the two SHA-256-pinned upstream archives into `/shared/eda-cache/`:
+     - `electron-v33.4.11-linux-x64.zip` (`212d431c7c916292311c797cd91f84467c5abd6e6983cf24b162efff64cee8a9`)
+     - `slang-v12.2.tar.gz` (`29c8dee801e489e10f84ebc8a65b641bbcee18614fd183223b35e85c2461b6ab`)
+  2. Stage the offline caches and local enhancement binaries (`--scope pack --from-dir` detects an unpacked `oss-cad-suite` root or flat binary folder and populates `permissive/bin/*`, `permissive/share/yosys/plugins/slang.so`, `ghdl/bin/ghdl`, and `surfer/bin/surfer`):
+     ```bash
+     ./bin/veda fetch-tools --scope pack --offline-cache /shared/eda-cache
+     ./bin/veda fetch-tools --scope pack --from-dir /shared/oss-cad-suite
+     ./bin/veda fetch-tools --scope pack --from-dir /shared/extra-tools/bin   # verible-verilog-format, slang, rIC3
+     ./bin/veda assemble --full --no-download
+     # Or build only the Core Portable Bundle without external enhancement tools:
+     ./bin/veda assemble --full --package-mode core --no-download
+     ```
 
 ---
 
