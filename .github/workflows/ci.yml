@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+concurrency:
+  group: "ci-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  static-and-compliance:
+    name: Static Lint, Submodules, License Isolation & Bilingual Docs
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository with pinned submodules
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Python Pillow for brand asset verification
+        run: python3 -m pip install --quiet pillow
+
+      - name: Run static-lint gate
+        run: bash scripts/gates.sh --job static-lint
+
+      - name: Run submodules gate
+        run: bash scripts/gates.sh --job submodules
+
+      - name: Run 4-tier license-isolation gate (with negative controls)
+        run: bash scripts/gates.sh --job license-isolation
+
+      - name: Run 1:1 bilingual-docs gate
+        run: bash scripts/gates.sh --job bilingual-docs
+
+  integrator-e2e:
+    name: Upstream Contract Parity, FSDB Bridge E2E & Doctor Smoke
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository with pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run integrator test suite
+        run: bash scripts/gates.sh --job integrator-test
+
+      - name: Run doctor smoke check
+        run: bash scripts/gates.sh --job doctor-smoke

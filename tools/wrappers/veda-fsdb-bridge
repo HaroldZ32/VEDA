@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+"""
+VEDA Clean-Room FSDB / VCD SubprocessWaveBackend Bridge (MIT License).
+
+Speaks VPlatform `crates/vp-wave` `SubprocessWaveBackend` zero-port JSON-RPC 2.0
+(`Content-Length` framed over stdin/stdout):
+  - wave/open
+  - wave/listScopes
+  - wave/listSignals
+  - wave/queryValuesAtTime
+  - wave/queryTransitions
+
+Zero proprietary headers or vendor libraries are linked. When opening a `.fsdb`
+file inside HostCleanEnv, this bridge invokes host-installed `fsdb2vcd` (or an
+explicit path via `VEDA_FSDB2VCD_BIN`) to convert into an ephemeral private temp
+VCD and serves exact 4-state waveform queries back to `vplatform-host`. Direct
+`.vcd` files are also supported for clean-room verification and fallback use.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+
+TIMESCALE_FS = {
+    "s": 1_000_000_000_000_000,
+    "ms": 1_000_000_000_000,
+    "us": 1_000_000_000,
+    "ns": 1_000_000,
+    "ps": 1_000,
+    "fs": 1,
+}
+
+
+@dataclass
+class SignalRec:
+    handle_id: int
+    code: str
+    name: str
+    full_path: str
+    width: int
+    var_type: str
+    transitions: list[tuple[int, str]] = field(default_factory=list)
+
+
+@dataclass
+class ScopeRec:
+    name: str
+    full_path: str
+    kind: str
+    parent: str | None
+    children: list[str] = field(default_factory=list)
+    signals: list[int] = field(default_factory=list)
+
+
+def format_4state_hex(bits: str) -> str:
+    upper = bits.upper()
+    rem = len(upper) % 4
+    if rem != 0:
+        pad_ch = upper[0] if upper[0] in ("X", "Z", "U", "W") else "0"
+        upper = (pad_ch * (4 - rem)) + upper
+    out = ["0x"]
+    for idx in range(0, len(upper), 4):
+        nib = upper[idx : idx + 4]
+        if all(ch in ("0", "1") for ch in nib):
+            out.append(f"{int(nib, 2):X}")
+        elif all(ch == "Z" for ch in nib):
+            out.append("Z")
+        else:
+            out.append("X")
+    return "".join(out)
+
+
+def format_logic_bits(raw: str, width: int, fmt: str) -> str:
+    cleaned = raw.strip().upper()
+    if not cleaned:
+        return "X"
+    if len(cleaned) < width:
+        pad = cleaned[0] if cleaned[0] in ("X", "Z", "U", "W") else "0"
+        cleaned = (pad * (width - len(cleaned))) + cleaned
+    if width <= 1 or len(cleaned) == 1:
+        return cleaned[-1]
+    fmt_l = (fmt or "auto").lower()
+    if fmt_l == "bin":
+        return f"0b{cleaned}"
+    if fmt_l == "unsigned":
+        if all(ch in ("0", "1") for ch in cleaned):
+            return str(int(cleaned, 2))
+        return format_4state_hex(cleaned)
+    if fmt_l == "signed":
+        if all(ch in ("0", "1") for ch in cleaned):
+            val = int(cleaned, 2)
+            if cleaned[0] == "1":
+                val -= 1 << len(cleaned)
+            return str(val)
+        return format_4state_hex(cleaned)
+    return format_4state_hex(cleaned)
+
+
+class WaveStore:
+    def __init__(self) -> None:
+        self.format_name = "external:veda-fsdb"
+        self.timescale = "1ps"
+        self.timescale_fs = 1_000
+        self.min_time_ps = 0
+        self.max_time_ps = 0
+        self.scopes: dict[str, ScopeRec] = {}
+        self.signals_by_path: dict[str, SignalRec] = {}
+        self.signals_by_code: dict[str, list[SignalRec]] = {}
+        self._tmp_dir: tempfile.TemporaryDirectory[str] | None = None
+
+    def close(self) -> None:
+        if self._tmp_dir is not None:
+            self._tmp_dir.cleanup()
+            self._tmp_dir = None
+
+    def open(self, path_str: str) -> dict[str, Any]:
+        self.close()
+        self.scopes.clear()
+        self.signals_by_path.clear()
+        self.signals_by_code.clear()
+        self.min_time_ps = 0
+        self.max_time_ps = 0
+
+        target = Path(path_str)
+        if not target.is_file():
+            raise FileNotFoundError(f"waveform file not found: {path_str}")
+
+        vcd_path = target
+        if target.suffix.lower() == ".fsdb":
+            converter = os.environ.get("VEDA_FSDB2VCD_BIN") or shutil.which("fsdb2vcd")
+            if not converter:
+                raise RuntimeError(
+                    "FSDB conversion requires host 'fsdb2vcd' on PATH (or VEDA_FSDB2VCD_BIN) "
+                    "in HostCleanEnv; no proprietary Verdi library is bundled in VEDA."
+                )
+            self._tmp_dir = tempfile.TemporaryDirectory(prefix="veda_fsdb_")
+            vcd_path = Path(self._tmp_dir.name) / f"{target.stem}.vcd"
+            proc = subprocess.run(
+                [converter, str(target), "-o", str(vcd_path)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+            if proc.returncode != 0 or not vcd_path.is_file():
+                err_msg = (proc.stderr or proc.stdout).strip()[:240]
+                raise RuntimeError(f"fsdb2vcd exited with {proc.returncode}: {err_msg}")
+            self.format_name = "fsdb-via-bridge"
+        else:
+            self.format_name = "vcd-via-bridge"
+
+        self._parse_vcd(vcd_path)
+        return {
+            "format": self.format_name,
+            "timescale": self.timescale,
+            "timescale_fs": self.timescale_fs,
+            "min_time_ps": self.min_time_ps,
+            "max_time_ps": self.max_time_ps,
+            "scope_count": len(self.scopes),
+            "signal_count": len(self.signals_by_path),
+        }
+
+    def _parse_vcd(self, vcd_path: Path) -> None:
+        text = vcd_path.read_text(encoding="utf-8", errors="replace")
+        scope_stack: list[str] = []
+        handle_id = 1
+        in_defs = True
+        cur_time_ps = 0
+        saw_time = False
+
+        # Parse header directives cleanly even across multi-line tokens
+        ts_match = re.search(r"\$timescale\s+(\d+)\s*([a-zA-Z]+)\s*\$end", text, re.S)
+        if ts_match:
+            mult = int(ts_match.group(1))
+            unit = ts_match.group(2).lower()
+            self.timescale = f"{mult}{unit}"
+            self.timescale_fs = mult * TIMESCALE_FS.get(unit, 1_000)
+
+        for raw_line in text.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            if in_defs:
+                if line.startswith("$scope"):
+                    parts = line.split()
+                    if len(parts) >= 3:
+                        kind = parts[1]
+                        name = parts[2]
+                        parent = ".".join(scope_stack) if scope_stack else None
+                        full = f"{parent}.{name}" if parent else name
+                        if full not in self.scopes:
+                            self.scopes[full] = ScopeRec(
+                                name=name, full_path=full, kind=kind, parent=parent
+                            )
+                        if parent and full not in self.scopes[parent].children:
+                            self.scopes[parent].children.append(full)
+                        scope_stack.append(name)
+                elif line.startswith("$upscope"):
+                    if scope_stack:
+                        scope_stack.pop()
+                elif line.startswith("$var"):
+                    parts = line.split()
+                    # $var wire 8 ! data [7:0] $end
+                    if len(parts) >= 5:
+                        var_type = parts[1]
+                        width = int(parts[2]) if parts[2].isdigit() else 1
+                        code = parts[3]
+                        name = parts[4]
+                        scope_path = ".".join(scope_stack)
+                        full = f"{scope_path}.{name}" if scope_path else name
+                        rec = SignalRec(
+                            handle_id=handle_id,
+                            code=code,
+                            name=name,
+                            full_path=full,
+                            width=width,
+                            var_type=var_type,
+                        )
+                        handle_id += 1
+                        self.signals_by_path[full] = rec
+                        self.signals_by_code.setdefault(code, []).append(rec)
+                        if scope_path in self.scopes:
+                            self.scopes[scope_path].signals.append(rec.handle_id)
+                elif line.startswith("$enddefinitions"):
+                    in_defs = False
+            else:
+                if line.startswith("$"):
+                    continue
+                if line.startswith("#"):
+                    ticks_str = line[1:].strip()
+                    if ticks_str.isdigit():
+                        ticks = int(ticks_str)
+                        cur_time_ps = (ticks * self.timescale_fs) // 1_000
+                        if not saw_time:
+                            self.min_time_ps = cur_time_ps
+                            saw_time = True
+                        self.max_time_ps = max(self.max_time_ps, cur_time_ps)
+                elif line[0] in ("0", "1", "x", "X", "z", "Z"):
+                    val = line[0].upper()
+                    code = line[1:].strip()
+                    for rec in self.signals_by_code.get(code, []):
+                        rec.transitions.append((cur_time_ps, val))
+                elif line[0] in ("b", "B"):
+                    parts = line[1:].split()
+                    if len(parts) >= 2:
+                        val, code = parts[0].upper(), parts[1]
+                        for rec in self.signals_by_code.get(code, []):
+                            rec.transitions.append((cur_time_ps, val))
+
+    def list_scopes(self, parent_path: str | None) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for scope in self.scopes.values():
+            if scope.parent == parent_path:
+                out.append(
+                    {
+                        "name": scope.name,
+                        "full_path": scope.full_path,
+                        "kind": scope.kind,
+                        "children_count": len(scope.children),
+                        "signal_count": len(scope.signals),
+                    }
+                )
+        return out
+
+    def list_signals(
+        self, scope_path: str | None, flt: str | None, offset: int, limit: int
+    ) -> tuple[int, list[dict[str, Any]]]:
+        matches: list[SignalRec] = []
+        flt_l = (flt or "").lower()
+        for sig in self.signals_by_path.values():
+            if scope_path:
+                parent = sig.full_path.rsplit(".", 1)[0] if "." in sig.full_path else ""
+                if parent != scope_path:
+                    continue
+            if flt_l and flt_l not in sig.full_path.lower():
+                continue
+            matches.append(sig)
+        total = len(matches)
+        sliced = matches[offset : offset + limit] if limit > 0 else matches[offset:]
+        return total, [
+            {
+                "handle_id": s.handle_id,
+                "name": s.name,
+                "full_path": s.full_path,
+                "width": s.width,
+                "var_type": s.var_type,
+            }
+            for s in sliced
+        ]
+
+    def value_at(self, rec: SignalRec, time_ps: int, fmt: str) -> str:
+        raw = "X"
+        for t, v in rec.transitions:
+            if t <= time_ps:
+                raw = v
+            else:
+                break
+        return format_logic_bits(raw, rec.width, fmt)
+
+    def query_values(self, paths: list[str], time_ps: int, fmt: str) -> dict[str, str]:
+        values: dict[str, str] = {}
+        for p in paths:
+            rec = self.signals_by_path.get(p)
+            if rec is not None:
+                values[p] = self.value_at(rec, time_ps, fmt)
+        return values
+
+    def query_transitions(
+        self, paths: list[str], start_ps: int, end_ps: int, fmt: str
+    ) -> list[dict[str, Any]]:
+        tracks: list[dict[str, Any]] = []
+        for p in paths:
+            rec = self.signals_by_path.get(p)
+            if rec is None:
+                continue
+            initial_val: str | None = None
+            in_window: list[list[Any]] = []
+            for t, v in rec.transitions:
+                fv = format_logic_bits(v, rec.width, fmt)
+                if t <= start_ps:
+                    initial_val = fv
+                elif t <= end_ps:
+                    in_window.append([t, fv])
+                else:
+                    break
+            tracks.append(
+                {
+                    "handle_id": rec.handle_id,
+                    "path": rec.full_path,
+                    "width": rec.width,
+                    "initial_value": initial_val,
+                    "transitions": in_window,
+                }
+            )
+        return tracks
+
+
+def read_frame(stream: Any) -> dict[str, Any] | None:
+    content_length: int | None = None
+    while True:
+        line = stream.readline()
+        if not line:
+            return None
+        if line in (b"\r\n", b"\n"):
+            break
+        decoded = line.decode("ascii", errors="ignore").strip()
+        if decoded.lower().startswith("content-length:"):
+            content_length = int(decoded.split(":", 1)[1].strip())
+    if content_length is None:
+        return None
+    body = stream.read(content_length)
+    if len(body) < content_length:
+        return None
+    return json.loads(body.decode("utf-8"))
+
+
+def write_frame(stream: Any, payload: dict[str, Any]) -> None:
+    raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    header = f"Content-Length: {len(raw)}\r\n\r\n".encode("ascii")
+    stream.write(header)
+    stream.write(raw)
+    stream.flush()
+
+
+def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] in ("--version", "-V"):
+        print("veda-fsdb-bridge 0.1.0 (MIT clean-room SubprocessWaveBackend)")
+        return 0
+
+    store = WaveStore()
+    stdin_buf = sys.stdin.buffer
+    stdout_buf = sys.stdout.buffer
+    try:
+        while True:
+            req = read_frame(stdin_buf)
+            if req is None:
+                break
+            req_id = req.get("id")
+            method = req.get("method", "")
+            params = req.get("params") or {}
+            try:
+                if method == "wave/open":
+                    result = store.open(str(params.get("path", "")))
+                elif method == "wave/listScopes":
+                    result = {"scopes": store.list_scopes(params.get("parent_path"))}
+                elif method == "wave/listSignals":
+                    total, signals = store.list_signals(
+                        params.get("scope_path"),
+                        params.get("filter"),
+                        int(params.get("offset", 0)),
+                        int(params.get("limit", 500)),
+                    )
+                    result = {"total": total, "signals": signals}
+                elif method == "wave/queryValuesAtTime":
+                    result = {
+                        "values": store.query_values(
+                            list(params.get("paths", [])),
+                            int(params.get("time_ps", 0)),
+                            str(params.get("format", "auto")),
+                        )
+                    }
+                elif method == "wave/queryTransitions":
+                    result = {
+                        "tracks": store.query_transitions(
+                            list(params.get("paths", [])),
+                            int(params.get("start_time_ps", 0)),
+                            int(params.get("end_time_ps", 0)),
+                            str(params.get("format", "auto")),
+                        )
+                    }
+                elif method == "wave/close":
+                    store.close()
+                    result = {"closed": True}
+                else:
+                    write_frame(
+                        stdout_buf,
+                        {
+                            "jsonrpc": "2.0",
+                            "id": req_id,
+                            "error": {"code": -32601, "message": f"unknown method '{method}'"},
+                        },
+                    )
+                    continue
+                if req_id is not None:
+                    write_frame(stdout_buf, {"jsonrpc": "2.0", "id": req_id, "result": result})
+            except Exception as exc:  # noqa: BLE001
+                if req_id is not None:
+                    write_frame(
+                        stdout_buf,
+                        {
+                            "jsonrpc": "2.0",
+                            "id": req_id,
+                            "error": {"code": -32000, "message": str(exc)},
+                        },
+                    )
+    finally:
+        store.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
