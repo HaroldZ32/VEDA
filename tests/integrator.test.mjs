@@ -158,18 +158,34 @@ test('tools/wrappers/veda-fsdb-bridge implements VPlatform SubprocessWaveBackend
       '$scope module dut $end',
       '$var wire 1 ! clk $end',
       '$var wire 8 " data [7:0] $end',
+      '$var wire 1 # bus [0] $end',
+      '$var wire 1 $ bus [1] $end',
+      '$var wire 4 % vec [7:4] $end',
+      '$var wire 4 & vec [3:0] $end',
       '$upscope $end',
       '$upscope $end',
       '$enddefinitions $end',
       '#0',
       '0!',
       'bxxxxxxxx "',
+      '0#',
+      '1$',
+      'b0011 %',
+      'b1100 &',
       '#10',
       '1!',
       'b10100101 "',
+      '1#',
+      '0$',
+      'b1010 %',
+      'b0101 &',
       '#20',
       '0!',
       'b1111zzzz "',
+      '0#',
+      '1$',
+      'b1111 %',
+      'bzzzz &',
       '',
     ].join('\n');
     const vcdPath = path.join(tmpDir, 'sample.vcd');
@@ -197,7 +213,7 @@ test('tools/wrappers/veda-fsdb-bridge implements VPlatform SubprocessWaveBackend
     assert.equal(openRes.result.timescale_fs, 1_000_000);
     assert.equal(openRes.result.max_time_ps, 20_000);
     assert.equal(openRes.result.scope_count, 2);
-    assert.equal(openRes.result.signal_count, 2);
+    assert.equal(openRes.result.signal_count, 6);
 
     const scopesRes = await rpc.request('wave/listScopes', { parent_path: null });
     assert.deepEqual(
@@ -211,36 +227,74 @@ test('tools/wrappers/veda-fsdb-bridge implements VPlatform SubprocessWaveBackend
       offset: 0,
       limit: 10,
     });
-    assert.equal(sigsRes.result.total, 2);
+    assert.equal(sigsRes.result.total, 6);
+    assert.deepEqual(
+      sigsRes.result.signals.map((s) => s.full_path),
+      [
+        'tb_top.dut.clk',
+        'tb_top.dut.data',
+        'tb_top.dut.bus[0]',
+        'tb_top.dut.bus[1]',
+        'tb_top.dut.vec[7:4]',
+        'tb_top.dut.vec[3:0]',
+      ],
+    );
 
     const valAt10 = await rpc.request('wave/queryValuesAtTime', {
-      paths: ['tb_top.dut.clk', 'tb_top.dut.data'],
+      paths: [
+        'tb_top.dut.clk',
+        'tb_top.dut.data',
+        'tb_top.dut.data[3:0]',
+        'tb_top.dut.bus[0]',
+        'tb_top.dut.bus[1]',
+        'tb_top.dut.vec[7:4]',
+        'tb_top.dut.vec[3:0]',
+      ],
       time_ps: 10_000,
       format: 'hex',
     });
     assert.deepEqual(valAt10.result.values, {
       'tb_top.dut.clk': '1',
       'tb_top.dut.data': '0xA5',
+      'tb_top.dut.data[3:0]': '0x5',
+      'tb_top.dut.bus[0]': '1',
+      'tb_top.dut.bus[1]': '0',
+      'tb_top.dut.vec[7:4]': '0xA',
+      'tb_top.dut.vec[3:0]': '0x5',
     });
 
     const valAt20 = await rpc.request('wave/queryValuesAtTime', {
-      paths: ['tb_top.dut.data'],
+      paths: ['tb_top.dut.data', 'tb_top.dut.bus[0]', 'tb_top.dut.bus[1]'],
       time_ps: 20_000,
       format: 'hex',
     });
     assert.equal(valAt20.result.values['tb_top.dut.data'], '0xFZ');
+    assert.equal(valAt20.result.values['tb_top.dut.bus[0]'], '0');
+    assert.equal(valAt20.result.values['tb_top.dut.bus[1]'], '1');
 
     const transRes = await rpc.request('wave/queryTransitions', {
-      paths: ['tb_top.dut.data'],
+      paths: ['tb_top.dut.data', 'tb_top.dut.bus[0]', 'tb_top.dut.bus[1]'],
       start_time_ps: 5_000,
       end_time_ps: 25_000,
       format: 'hex',
     });
-    assert.equal(transRes.result.tracks.length, 1);
+    assert.equal(transRes.result.tracks.length, 3);
     assert.equal(transRes.result.tracks[0].initial_value, '0xXX');
     assert.deepEqual(transRes.result.tracks[0].transitions, [
       [10_000, '0xA5'],
       [20_000, '0xFZ'],
+    ]);
+    assert.equal(transRes.result.tracks[1].path, 'tb_top.dut.bus[0]');
+    assert.equal(transRes.result.tracks[1].initial_value, '0');
+    assert.deepEqual(transRes.result.tracks[1].transitions, [
+      [10_000, '1'],
+      [20_000, '0'],
+    ]);
+    assert.equal(transRes.result.tracks[2].path, 'tb_top.dut.bus[1]');
+    assert.equal(transRes.result.tracks[2].initial_value, '1');
+    assert.deepEqual(transRes.result.tracks[2].transitions, [
+      [10_000, '0'],
+      [20_000, '1'],
     ]);
 
     const closeRes = await rpc.request('wave/close', {});
@@ -322,6 +376,35 @@ test('bin/veda stages packs, resolves local tools, and passes sync --check and a
     assert.equal(report.exports.VERICORE_FORMATTER_DIR, path.join(mockPacks, 'permissive', 'bin'));
     assert.equal(report.exports.VERICORE_GHDL, path.join(mockPacks, 'ghdl', 'bin', 'ghdl'));
     assert.equal(report.exports.VEDA_SURFER_BIN, path.join(mockPacks, 'surfer', 'bin', 'surfer'));
+
+    // Explicit environment overrides must be preserved even when tools packs exist.
+    const explicitBinDir = path.join(tmpDir, 'explicit-bins');
+    fs.mkdirSync(explicitBinDir, { recursive: true });
+    for (const binName of ['ghdl', 'surfer', 'electron']) {
+      fs.writeFileSync(path.join(explicitBinDir, binName), '#!/bin/sh\necho explicit 1.0\n', {
+        mode: 0o755,
+      });
+    }
+    fs.mkdirSync(path.join(mockPacks, 'electron'), { recursive: true });
+    fs.writeFileSync(path.join(mockPacks, 'electron', 'electron'), '#!/bin/sh\necho packed\n', {
+      mode: 0o755,
+    });
+    const overrideReport = buildReport(REPO_ROOT, {
+      ...process.env,
+      VEDA_PACKS_DIR: mockPacks,
+      VEDA_LOCAL_TOOLS_DIR: mockLocal,
+      PATH: '/nonexistent-isolated-path',
+      VERICORE_GHDL: path.join(explicitBinDir, 'ghdl'),
+      VEDA_SURFER_BIN: path.join(explicitBinDir, 'surfer'),
+      VPLATFORM_ELECTRON_BIN: path.join(explicitBinDir, 'electron'),
+      VERICORE_FORMATTER_DIR: explicitBinDir,
+      VERICORE_YOSYS_SLANG: '0',
+    });
+    assert.equal(overrideReport.exports.VERICORE_GHDL, path.join(explicitBinDir, 'ghdl'));
+    assert.equal(overrideReport.exports.VEDA_SURFER_BIN, path.join(explicitBinDir, 'surfer'));
+    assert.equal(overrideReport.exports.VPLATFORM_ELECTRON_BIN, path.join(explicitBinDir, 'electron'));
+    assert.equal(overrideReport.exports.VERICORE_FORMATTER_DIR, explicitBinDir);
+    assert.equal(overrideReport.exports.VERICORE_YOSYS_SLANG, '0');
 
     // Without packs, local-vhdl staging resolves as local-tools.
     const localOnlyReport = buildReport(REPO_ROOT, {
