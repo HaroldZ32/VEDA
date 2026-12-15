@@ -1,0 +1,76 @@
+name: Release
+
+# Triggered on annotated SemVer tags (`v*`) on `main`, or manual `workflow_dispatch`
+# (`dry_run: true` for pre-tag rehearsal on `release/v<ver>` branches).
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Verify gates and dry-run assembly without publishing a GitHub Release"
+        required: false
+        default: true
+        type: boolean
+      headless:
+        description: "Build headless server distribution instead of Electron desktop distribution"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "release-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Gate, Assemble & Verify VEDA Turnkey Distribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout full history & pinned submodules
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Python Pillow & packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zstd cmake ninja-build mold
+          python3 -m pip install --quiet pillow
+
+      - name: Verify SemVer tag matches package.json & manifests/versions.env
+        shell: bash
+        run: |
+          set -euo pipefail
+          source manifests/versions.env
+          pkg_ver="$(node -e "import fs from 'node:fs'; console.log(JSON.parse(fs.readFileSync('./package.json','utf8')).version)")"
+          if [[ "${VEDA_VERSION}" != "${pkg_ver}" ]]; then
+            echo "error: version mismatch between manifests/versions.env (${VEDA_VERSION}) and package.json (${pkg_ver})" >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tag_ver="${GITHUB_REF_NAME#v}"
+            if [[ "${tag_ver}" != "${VEDA_VERSION}" ]]; then
+              echo "error: tag ${GITHUB_REF_NAME} does not match VEDA_VERSION ${VEDA_VERSION}" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Run all VEDA compliance & integrator gates
+        run: bash scripts/gates.sh --job all
+
+      - name: Run assembly dry-run rehearsal
+        if: ${{ inputs.dry_run == true }}
+        run: bash scripts/assemble-veda.sh --dry-run

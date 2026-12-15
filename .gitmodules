@@ -1,0 +1,8 @@
+[submodule "VPlatform"]
+	path = components/VPlatform
+	url = https://github.com/HaroldZ32/VPlatform.git
+	branch = dev
+[submodule "CI-VeriCore"]
+	path = components/CI-VeriCore
+	url = https://github.com/HaroldZ32/CI-VeriCore.git
+	branch = dev

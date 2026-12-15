@@ -1,0 +1,16 @@
+# VEDA / VPlatform Profile: headless-host
+# Remote compute-farm host mode running vplatform-host serve --stdio-mux over zero-port SSH alongside CI-VeriCore daemon.
+
+[profile]
+id = "headless-host"
+name = "Headless Remote Compute Host"
+description = "Zero-GUI server mode exposing vplatform-host --stdio-mux and CI-VeriCore analysis for Tauri/Micro-Client SSH sessions"
+
+[plugins]
+enabled = [
+  "vp-plugin-vericore",
+]
+
+[isolation]
+enforce_zero_port = true
+enforce_host_clean_for_commercial = true

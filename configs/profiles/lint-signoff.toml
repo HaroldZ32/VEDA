@@ -1,0 +1,22 @@
+# VEDA / VPlatform Profile: lint-signoff
+# SoC RTL signoff review, Graph-RCA clustering, .vcw.toml waiver governance, schematic logic cones, Tier-3 Auto-Formal, and AI sandbox patching.
+
+[profile]
+id = "lint-signoff"
+name = "RTL Lint & Formal Signoff"
+description = "ChipInsight dashboard, schematic cone viewer, CI-VeriCore daemon with Tier-3 Auto-Formal tools, and AI Fixer"
+
+[plugins]
+enabled = [
+  "plugin-workspace",
+  "plugin-vedit",
+  "plugin-chipinsight",
+  "plugin-schematic",
+  "plugin-waveform",
+  "plugin-ai-fixer",
+  "vp-plugin-vericore",
+]
+
+[isolation]
+enforce_zero_port = true
+enforce_host_clean_for_commercial = true

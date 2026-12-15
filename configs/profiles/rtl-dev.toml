@@ -1,0 +1,22 @@
+# VEDA / VPlatform Profile: rtl-dev
+# Everyday RTL editing, incremental LSP 3.17 lint, hierarchy browsing, RE2 search, VCS, and HostCleanEnv terminal.
+
+[profile]
+id = "rtl-dev"
+name = "RTL Development & Live Lint"
+description = "VPlatform built-in editing stack paired with process-isolated CI-VeriCore (vp-plugin-vericore)"
+
+[plugins]
+enabled = [
+  "plugin-workspace",
+  "plugin-vedit",
+  "plugin-search",
+  "plugin-vcs",
+  "plugin-terminal",
+  "plugin-fim",
+  "vp-plugin-vericore",
+]
+
+[isolation]
+enforce_zero_port = true
+enforce_host_clean_for_commercial = true
