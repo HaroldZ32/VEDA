@@ -5,16 +5,16 @@
 
 ---
 
-## 1. Portable Bundle Assembly (`scripts/assemble-veda.sh`)
+## 1. Dual-Package Portable Assembly (`scripts/assemble-veda.sh`)
 
-`scripts/assemble-veda.sh` produces a self-contained, reproducible Linux x86_64 archive (compatible with CentOS 7.9+ without root or FUSE) in six steps:
+`scripts/assemble-veda.sh` produces reproducible Linux x86_64 portable archives (compatible with CentOS 7.9+ without root or FUSE) in default `--package-mode dual`:
 
-1. **Build `CI-VeriCore` (`vericore-cli`)**: Runs `components/CI-VeriCore/scripts/package-release.sh` (using `tools/packs/slang/` when cached) to compile baseline x86-64 `vericore-cli` + `vericore-daemon` with minimal dynamic link closure.
-2. **Build `VPlatform` Portable Runtime**: Runs `components/VPlatform/packaging/runtime/build.sh` (supporting `--headless` or cached `tools/packs/electron/*.zip`) to assemble the private `glibc` loader, Electron micro-client, Rust `vplatform-host`, and `vp-plugin-vericore`.
-3. **Stage Integrated Layout**: Unpacks the `VPlatform` bundle into `dist/veda-<ver>-linux-x86_64/` and installs `vericore-cli` + `vericore-daemon` directly into `plugins/vp-plugin-vericore/bin/`.
-4. **Mount Staged Tool Packs & FSDB Bridge**: Copies any staged `tools/packs/permissive/`, `tools/wrappers/veda-fsdb-bridge`, brand icons, and license notices into the bundle.
-5. **Verify Staged Contents**: Confirms no host-only binaries (`ghdl`, `vcs`, `verdi`, `fsdb2vcd`, `spyglass`, `xrun`) entered the archive.
-6. **Emit `./veda` Launcher & Reproducible `.tar.zst` + `SHA256SUMS`**: Generates top-level `./veda` wiring `VPLATFORM_VERICORE_BIN`, `VERICORE_FORMATTER_DIR`, `VERICORE_YOSYS_DIR`, `VERICORE_FORMAL_SOLVER_DIR`, `VERICORE_YOSYS_SLANG`, and `VEDA_FSDB_BRIDGE_BIN` (always preserving explicit user overrides) before `exec`ing `./vplatform "$@"`.
+1. **Fetch & Verify Open-Source Enhancement Tools (`scripts/fetch-tools.sh --download`)**: Downloads/builds and smoke-tests Electron v33.4.11, `libslang v12.2` + standalone `slang` CLI, Verible static formatter, a surgically extracted OSS CAD Suite runtime (`scripts/extract-oss-cad-pack.py` providing `yosys`, `yosys-abc`, `yosys-smtbmc`, `yosys-slang` `slang.so`, `sby`, `btormc`, `bitwuzla`, `z3`, `ghdl`, and `surfer`), and `rIC3`.
+2. **Build `CI-VeriCore` (`vericore-cli`)**: Runs `components/CI-VeriCore/scripts/package-release.sh` (using `tools/packs/slang/` when cached) to compile baseline x86-64 `vericore-cli` + `vericore-daemon` with minimal dynamic link closure.
+3. **Build `VPlatform` Portable Runtime**: Ensures `pnpm install --frozen-lockfile` in `components/VPlatform`, then runs `components/VPlatform/packaging/runtime/build.sh` (supporting `--headless` or cached `tools/packs/electron/*.zip`) to assemble the private `glibc` loader, Electron micro-client, Rust `vplatform-host`, and `vp-plugin-vericore`.
+4. **Emit Lightweight Core Portable Bundle (`dist/veda-<ver>-linux-x86_64.tar.gz`)**: Combines `VPlatform`, `plugins/vp-plugin-vericore/bin/{vericore-cli,vericore-daemon}`, `tools/wrappers/veda-fsdb-bridge`, brand icons, notices, and the `./veda` launcher (`./veda`, `./veda --selfcheck`, `./veda --doctor-tools`, `./veda vericore ...`), audited to contain zero host commercial binaries or external tool pack bloat.
+5. **Emit Standalone Enhancement Tools Overlay Pack (`dist/veda-<ver>-tools-linux-x86_64.tar.gz`)**: Packages `tools/packs/{oss-cad,permissive,ghdl,surfer}` and `licenses/tools-pack/` under the exact same `veda-<ver>-linux-x86_64/` archive root so `tar -xzf` over the Core bundle activates all 11 open-source enhancement tools immediately (fail-closed if any required tool is missing).
+6. **Verify & Emit Unified `dist/SHA256SUMS`**: Verifies both standard `.tar.gz` archives (unpackable natively with CentOS 7.9 `tar 1.26` without `zstd`) via `sha256sum -c` and keeps the merged `dist/veda-<ver>-linux-x86_64/` directory ready for local `./bin/veda launch`. (Also supports `--package-mode core`, `--package-mode all-in-one`, and optional `--also-zstd`.)
 
 ---
 

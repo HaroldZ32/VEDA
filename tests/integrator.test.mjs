@@ -235,11 +235,25 @@ test('bin/veda stages packs, resolves local tools, and passes sync --check and a
   try {
     const mockSrc = path.join(tmpDir, 'mock-src');
     const mockPacks = path.join(tmpDir, 'packs');
+    const mockEmptyPacks = path.join(tmpDir, 'empty-packs');
     const mockLocal = path.join(tmpDir, 'local-tools');
     fs.mkdirSync(mockSrc, { recursive: true });
-    for (const binName of ['verible-verilog-format', 'yosys', 'rIC3', 'ghdl']) {
+    for (const binName of [
+      'verible-verilog-format',
+      'slang',
+      'yosys',
+      'yosys-smtbmc',
+      'sby',
+      'rIC3',
+      'btormc',
+      'bitwuzla',
+      'z3',
+      'ghdl',
+      'surfer',
+    ]) {
       fs.writeFileSync(path.join(mockSrc, binName), '#!/bin/sh\necho mock 1.0\n', { mode: 0o755 });
     }
+    fs.writeFileSync(path.join(mockSrc, 'slang.so'), 'FAKE_SLANG_SO');
 
     execFileSync(vedaBin, ['fetch-tools', '--scope', 'pack', '--from-dir', mockSrc], {
       env: { ...process.env, VEDA_PACKS_DIR: mockPacks },
@@ -249,6 +263,24 @@ test('bin/veda stages packs, resolves local tools, and passes sync --check and a
       env: { ...process.env, VEDA_LOCAL_TOOLS_DIR: mockLocal },
       stdio: 'pipe',
     });
+
+    // Offline --scope pack --from-dir must populate the complete layout required by dual assembly.
+    for (const rel of [
+      'permissive/bin/verible-verilog-format',
+      'permissive/bin/slang',
+      'permissive/bin/yosys',
+      'permissive/bin/yosys-smtbmc',
+      'permissive/share/yosys/plugins/slang.so',
+      'permissive/bin/sby',
+      'permissive/bin/rIC3',
+      'permissive/bin/btormc',
+      'permissive/bin/bitwuzla',
+      'permissive/bin/z3',
+      'ghdl/bin/ghdl',
+      'surfer/bin/surfer',
+    ]) {
+      assert.ok(fs.existsSync(path.join(mockPacks, rel)), `expected offline staged path: ${rel}`);
+    }
 
     const report = buildReport(REPO_ROOT, {
       ...process.env,
@@ -261,16 +293,190 @@ test('bin/veda stages packs, resolves local tools, and passes sync --check and a
     assert.equal(byId.get('verible-format').source, 'tool-pack');
     assert.equal(byId.get('yosys').available, true);
     assert.equal(byId.get('ric3').available, true);
+    assert.equal(byId.get('surfer-wcp').available, true);
+    assert.equal(byId.get('surfer-wcp').source, 'tool-pack');
     assert.equal(byId.get('ghdl-and-host-git').available, true);
-    assert.equal(byId.get('ghdl-and-host-git').source, 'local-tools');
+    assert.equal(byId.get('ghdl-and-host-git').source, 'tool-pack');
     assert.equal(report.exports.VERICORE_FORMATTER_DIR, path.join(mockPacks, 'permissive', 'bin'));
-    assert.equal(report.exports.VERICORE_GHDL, path.join(mockLocal, 'ghdl'));
+    assert.equal(report.exports.VERICORE_GHDL, path.join(mockPacks, 'ghdl', 'bin', 'ghdl'));
+    assert.equal(report.exports.VEDA_SURFER_BIN, path.join(mockPacks, 'surfer', 'bin', 'surfer'));
+
+    // Without packs, local-vhdl staging resolves as local-tools.
+    const localOnlyReport = buildReport(REPO_ROOT, {
+      ...process.env,
+      VEDA_PACKS_DIR: mockEmptyPacks,
+      VEDA_LOCAL_TOOLS_DIR: mockLocal,
+      PATH: '/nonexistent-isolated-path',
+    });
+    const localGhdl = localOnlyReport.tools.find((t) => t.id === 'ghdl-and-host-git');
+    assert.equal(localGhdl.available, true);
+    assert.equal(localGhdl.source, 'local-tools');
+    assert.equal(localOnlyReport.exports.VERICORE_GHDL, path.join(mockLocal, 'ghdl'));
 
     const syncOut = execFileSync(vedaBin, ['sync', '--check'], { encoding: 'utf8' });
     assert.ok(syncOut.includes('submodules sync OK'));
 
-    const asmOut = execFileSync(vedaBin, ['assemble', '--dry-run'], { encoding: 'utf8' });
+    const asmOut = execFileSync(vedaBin, ['assemble', '--dry-run', '--package-mode', 'dual'], {
+      encoding: 'utf8',
+    });
     assert.ok(asmOut.includes('assemble dry-run OK'));
+    assert.ok(asmOut.includes('veda-0.1.0-tools-linux-'));
+    assert.ok(asmOut.includes('/SHA256SUMS'));
+
+    // Headless dry-run must use distinct headless tools archive and SHA256SUMS-headless names.
+    const headlessOut = execFileSync(
+      vedaBin,
+      ['assemble', '--dry-run', '--package-mode', 'dual', '--headless'],
+      { encoding: 'utf8' },
+    );
+    assert.ok(headlessOut.includes('assemble dry-run OK'));
+    assert.ok(headlessOut.includes('veda-0.1.0-headless-tools-linux-'));
+    assert.ok(headlessOut.includes('/SHA256SUMS-headless'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('generated ./veda --doctor-tools fails closed when bundled vericore-cli loader fails', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'veda_doctor_neg_'));
+  try {
+    const bundleDir = path.join(tmpDir, 'bundle');
+    fs.mkdirSync(path.join(bundleDir, 'runtime', 'lib'), { recursive: true });
+    fs.mkdirSync(path.join(bundleDir, 'plugins', 'vp-plugin-vericore', 'bin'), { recursive: true });
+    fs.mkdirSync(path.join(bundleDir, 'tools', 'wrappers'), { recursive: true });
+    fs.mkdirSync(path.join(bundleDir, 'tools', 'packs', 'permissive', 'bin'), { recursive: true });
+    fs.mkdirSync(path.join(bundleDir, 'tools', 'packs', 'permissive', 'share', 'yosys', 'plugins'), {
+      recursive: true,
+    });
+    fs.mkdirSync(path.join(bundleDir, 'tools', 'packs', 'ghdl', 'bin'), { recursive: true });
+    fs.mkdirSync(path.join(bundleDir, 'tools', 'packs', 'surfer', 'bin'), { recursive: true });
+
+    const launcherPath = path.join(bundleDir, 'veda');
+    execFileSync(
+      'bash',
+      [path.join(REPO_ROOT, 'scripts', 'assemble-veda.sh'), '--emit-launcher-only', launcherPath],
+      { stdio: 'pipe' },
+    );
+
+    // Mock private loader that fails with exit 42 (reproducing a broken core engine).
+    fs.writeFileSync(path.join(bundleDir, 'runtime', 'ld-linux-x86-64.so.2'), '#!/bin/sh\nexit 42\n', {
+      mode: 0o755,
+    });
+    fs.writeFileSync(
+      path.join(bundleDir, 'plugins', 'vp-plugin-vericore', 'bin', 'vericore-cli'),
+      '#!/bin/sh\nexit 0\n',
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(bundleDir, 'tools', 'wrappers', 'veda-fsdb-bridge'),
+      '#!/bin/sh\necho bridge 0.1.0\n',
+      { mode: 0o755 },
+    );
+    // Mock all optional enhancement tools as healthy.
+    for (const binName of [
+      'verible-verilog-format',
+      'slang',
+      'yosys-smtbmc',
+      'sby',
+      'rIC3',
+      'btormc',
+      'bitwuzla',
+      'z3',
+    ]) {
+      fs.writeFileSync(
+        path.join(bundleDir, 'tools', 'packs', 'permissive', 'bin', binName),
+        '#!/bin/sh\necho ok 1.0\n',
+        { mode: 0o755 },
+      );
+    }
+    fs.writeFileSync(
+      path.join(bundleDir, 'tools', 'packs', 'permissive', 'bin', 'yosys'),
+      '#!/bin/sh\necho "Yosys 0.71 read_slang"\n',
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(bundleDir, 'tools', 'packs', 'permissive', 'share', 'yosys', 'plugins', 'slang.so'),
+      'FAKE_SO',
+    );
+    fs.writeFileSync(
+      path.join(bundleDir, 'tools', 'packs', 'ghdl', 'bin', 'ghdl'),
+      '#!/bin/sh\necho GHDL 7.0\n',
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(bundleDir, 'tools', 'packs', 'surfer', 'bin', 'surfer'),
+      '#!/bin/sh\necho surfer 0.7\n',
+      { mode: 0o755 },
+    );
+
+    for (const extraArgs of [['--doctor-tools'], ['--doctor-tools', '--require-tools']]) {
+      let failed = false;
+      let stdout = '';
+      try {
+        execFileSync(launcherPath, extraArgs, { encoding: 'utf8', stdio: 'pipe' });
+      } catch (err) {
+        failed = true;
+        stdout = String(err.stdout || '');
+        assert.notEqual(err.status, 0);
+      }
+      assert.equal(failed, true, `expected ${extraArgs.join(' ')} to fail closed on exit 42 loader`);
+      assert.ok(stdout.includes('[ERROR ] vericore-cli'), `expected [ERROR ] vericore-cli in output: ${stdout}`);
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('scripts/extract-oss-cad-pack.py surgically extracts formal/VHDL subset and omits unrelated FPGA tools', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'veda_osscad_test_'));
+  try {
+    const fakeSrc = path.join(tmpDir, 'oss-cad-suite');
+    const dst = path.join(tmpDir, 'out');
+    for (const rel of [
+      'bin',
+      'libexec',
+      'lib/ghdl',
+      'lib/python3.11',
+      'share/yosys/plugins',
+      'share/icebox',
+    ]) {
+      fs.mkdirSync(path.join(fakeSrc, rel), { recursive: true });
+    }
+    fs.writeFileSync(path.join(fakeSrc, 'environment'), 'export OSS_CAD=1\n');
+    fs.writeFileSync(path.join(fakeSrc, 'COPYING'), 'ISC / MIT / GPL-2.0 notices\n');
+    for (const name of ['yosys', 'sby', 'ghdl', 'surfer', 'nextpnr-ice40']) {
+      fs.writeFileSync(path.join(fakeSrc, 'bin', name), `#!/bin/sh\nexec ../libexec/${name} "$@"\n`, {
+        mode: 0o755,
+      });
+      fs.writeFileSync(path.join(fakeSrc, 'libexec', name), `#!/bin/sh\necho ${name}\n`, {
+        mode: 0o755,
+      });
+    }
+    fs.writeFileSync(path.join(fakeSrc, 'share/yosys/plugins/slang.so'), 'FAKE_SO');
+    fs.writeFileSync(path.join(fakeSrc, 'share/icebox/chipdb.txt'), 'HUGE_FPGA_DB');
+    fs.writeFileSync(path.join(fakeSrc, 'lib/ghdl/std_logic_1164.o'), 'IEEE');
+
+    const raw = execFileSync(
+      'python3',
+      [
+        path.join(REPO_ROOT, 'scripts', 'extract-oss-cad-pack.py'),
+        '--unpacked-dir',
+        fakeSrc,
+        '--dest',
+        dst,
+      ],
+      { encoding: 'utf8' },
+    );
+    const summary = JSON.parse(raw);
+    assert.equal(summary.has_slang_plugin, true);
+    assert.equal(summary.has_ghdl, true);
+    assert.equal(summary.has_surfer, true);
+    assert.ok(fs.existsSync(path.join(dst, 'bin', 'yosys')));
+    assert.ok(fs.existsSync(path.join(dst, 'bin', 'sby')));
+    assert.ok(fs.existsSync(path.join(dst, 'bin', 'ghdl')));
+    assert.ok(fs.existsSync(path.join(dst, 'lib', 'ghdl', 'std_logic_1164.o')));
+    assert.equal(fs.existsSync(path.join(dst, 'bin', 'nextpnr-ice40')), false);
+    assert.equal(fs.existsSync(path.join(dst, 'share', 'icebox')), false);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

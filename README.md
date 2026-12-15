@@ -152,7 +152,7 @@ All **16 optional external tools & runtime mounts** supported directly by `VPlat
 | # | Tool | Binaries / Artifacts | Consumer | Capability Unlocked | Exec Env | Env / Mount Slot |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | **Electron Runtime** | `electron` (`v33.4.11`) | VPlatform | Zero-port portable Linux desktop GUI shell | `PlatformBundledEnv` | `tools/packs/electron` · `VPLATFORM_ELECTRON_BIN` |
-| 2 | **libslang Frontend** | `slang` (`v12.2`) | CI-VeriCore | Offline SHA-256-pinned SV2023 compiler source cache | `PlatformBundledEnv` | `tools/packs/slang` · `VERICORE_SLANG_TARBALL` |
+| 2 | **libslang Frontend** | `slang` (`v12.2`) | CI-VeriCore | Offline SHA-256-pinned SV2023 compiler source cache & standalone `slang` CLI | `PlatformBundledEnv` | `tools/packs/slang` & `tools/packs/permissive/bin` · `VERICORE_SLANG_TARBALL` |
 | 3 | **Verible Formatter** | `verible-verilog-format` | CI-VeriCore | Pipe-safe SystemVerilog/Verilog auto-formatting in LSP & VEdit | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMATTER` |
 | 4 | **Slang Formatter** | `slang-format` | CI-VeriCore | Alternative IEEE 1800-2023 SystemVerilog formatter | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMATTER` |
 | 5 | **Yosys & SMT-BMC** | `yosys`, `yosys-smtbmc` | CI-VeriCore | RTL -> BTOR2/SMT2 synthesis for Tier-3 Auto-Formal | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_YOSYS` |
@@ -165,7 +165,7 @@ All **16 optional external tools & runtime mounts** supported directly by `VPlat
 | 12 | **External VHDL Worker** | `vericore-vhdl-worker`, `rust_hdl_worker` | CI-VeriCore | Optional external JSON VHDL analysis alongside built-in parser | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_VHDL_WORKER` |
 | 13 | **SVN & OpenSSH** | `svn`, `ssh` | VPlatform | Visual SVN diff / 3-way merge & zero-port `--stdio-mux` remote SSH | `HostCleanEnv` | Host `PATH` |
 | 14 | **Surfer WCP** | `surfer` | VPlatform | External WCP waveform viewer synchronized with workbench cursor | `HostCleanEnv` | `tools/packs/surfer/bin` · `VEDA_SURFER_BIN` |
-| 15 | **GHDL & Host Git** | `ghdl`, `git` | CI-VeriCore / VPlatform | Optional `ghdl -a` VHDL semantic check & host Git VCS panel | `HostCleanEnv` | `~/.veda/local-tools/bin` · `VERICORE_GHDL` / Host `PATH` |
+| 15 | **GHDL & Host Git** | `ghdl`, `git` | CI-VeriCore / VPlatform | `ghdl -a` VHDL-2008 semantic check (bundled in Tools Pack) & host Git VCS panel | `HostCleanEnv` | `tools/packs/ghdl/bin` · `VERICORE_GHDL` / Host `PATH` |
 | 16 | **Host Commercial EDA** | `fsdb2vcd`, `verdi`, `spyglass`, `vcs`, `xrun`, `bsub` | VPlatform / CI-VeriCore | `.fsdb` traces via `veda-fsdb-bridge`, SpyGlass `baseline-diff`, clean host terminal | `HostCleanEnv` | `tools/wrappers/veda-fsdb-bridge` · `VERDI_HOME` / `PATH` |
 
 > Missing optional tools degrade gracefully without errors — core RTL editing, 68-rule Lint, Hierarchy, Graph-RCA, Waivers, Schematic, built-in `wellen` VCD/FST/GHW waveforms, and built-in VHDL-2008 parsing always work out of the box.
@@ -174,18 +174,30 @@ All **16 optional external tools & runtime mounts** supported directly by `VPlat
 
 ## Quick Start
 
-### Option A: Run a Prebuilt Portable Bundle (Linux x86_64 · CentOS 7.9+ / Ubuntu / Rocky)
+### Option A: Run a Prebuilt Dual-Package Portable Distribution (Linux x86_64 · CentOS 7.9+ / Ubuntu / Rocky)
+
+VEDA ships two standard `.tar.gz` drop-in archives verified by a single `SHA256SUMS` — unpackable natively with `tar -xzf` on CentOS 7.9+ with zero `zstd`, EPEL, or root privileges:
+- **Core Portable Bundle (`veda-0.1.0-linux-x86_64.tar.gz`)**: `VPlatform` workbench + Electron desktop shell + private CentOS 7.9+ `glibc` runtime + `CI-VeriCore` (`vericore-cli` with `libslang v12.2`, 68 Lint rules) + `veda-fsdb-bridge`.
+- **Enhancement Tools Overlay Pack (`veda-0.1.0-tools-linux-x86_64.tar.gz`)**: Extracts straight into the same `veda-0.1.0-linux-x86_64/` directory to unlock `verible-verilog-format`, `slang` CLI, `yosys` + `yosys-slang` (`slang.so`) + `yosys-smtbmc`, `sby`, `rIC3`, `btormc`, `bitwuzla`, `z3`, `ghdl` (VHDL-2008), and `surfer` with zero manual wiring.
 
 ```bash
-sha256sum --check SHA256SUMS-veda-0.1.0-linux-x86_64
-zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
-cd veda-0.1.0-linux-x86_64
+sha256sum --check SHA256SUMS
 
+# 1. Extract lightweight Core Portable Bundle (works natively on CentOS 7.9 tar 1.26)
+tar -xzf veda-0.1.0-linux-x86_64.tar.gz
+
+# 2. Optional (recommended): overlay the complete Enhancement Tools Pack into the same folder
+tar -xzf veda-0.1.0-tools-linux-x86_64.tar.gz
+
+cd veda-0.1.0-linux-x86_64
 ./veda --selfcheck
+./veda --doctor-tools
 ./veda --workspace /path/to/rtl-project/vplatform.toml
+# Or run batch CI-VeriCore signoff on CentOS 7.9+ via the bundled private runtime:
+./veda vericore rule-list --format json
 ```
 
-### Option B: Build & Assemble from Source Checkout
+### Option B: Build & Assemble Dual Portable Bundles from Source Checkout
 
 ```bash
 # 1. Clone with pinned VPlatform & CI-VeriCore dev submodules
@@ -196,12 +208,10 @@ cd VEDA
 ./bin/veda sync --check
 ./bin/veda doctor
 
-# 3. Optional: mount local offline formatter / formal binaries or archive caches
-./bin/veda fetch-tools --scope pack --from-dir /opt/eda/oss-cad-suite/bin
-./bin/veda fetch-tools --scope pack --offline-cache /opt/eda/offline-cache
+# 3. Automatically download/build & smoke-test all open-source enhancement tools
+./bin/veda fetch-tools --download
 
-# 4. Export wired environment variables or assemble a portable turnkey bundle
-eval "$(./bin/veda env)"
+# 4. Assemble both Core + Enhancement Tools portable archives & SHA256SUMS in dist/
 ./bin/veda assemble --full
 ```
 
@@ -247,8 +257,8 @@ Key `VEdit` shortcuts:
 | `./bin/veda doctor [--json]` | Checks `VPlatform` & `CI-VeriCore` submodules, `vericore-cli`, `veda-fsdb-bridge`, and all 16 enhancement tools |
 | `./bin/veda sync [--check]` | Verifies or initializes pinned `VPlatform` and `CI-VeriCore` submodule commits |
 | `eval "$(./bin/veda env)"` | Exports wired `VPLATFORM_VERICORE_BIN`, `VERICORE_*_DIR`, `VEDA_FSDB_BRIDGE_BIN`, and staged tool paths |
-| `./bin/veda fetch-tools [opts]` | Stages offline enhancement tools (`--scope pack\|engine\|local-vhdl`, `--from-dir`, `--offline-cache`) |
-| `./bin/veda assemble [--dry-run\|--full\|--headless]` | Builds & packages the relocatable CentOS 7.9+ VEDA bundle + `./veda` launcher + `SHA256SUMS` |
+| `./bin/veda fetch-tools [opts]` | Downloads/builds all open-source enhancement tools (`--download`) or stages offline caches (`--scope`, `--from-dir`, `--offline-cache`) |
+| `./bin/veda assemble [--dry-run\|--full\|--package-mode dual\|core\|all-in-one\|--headless]` | Builds & packages the relocatable CentOS 7.9+ Core + Enhancement Tools dual archives + `./veda` launcher + `SHA256SUMS` |
 | `./bin/veda launch [args...]` | Launches the built VEDA workbench with mounted tool paths |
 | `./bin/veda gates [--job <name>]` | Runs the local verification gate suite (`scripts/gates.sh`) |
 

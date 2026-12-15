@@ -5,16 +5,16 @@
 
 ---
 
-## 1. 便携发行包装配流水线（`scripts/assemble-veda.sh`）
+## 1. 双包便携发行包装配流水线（`scripts/assemble-veda.sh`）
 
-`scripts/assemble-veda.sh` 按六步产出面向 CentOS 7.9+（免 root、免 FUSE）的自包含可复现 Linux x86_64 归档：
+`scripts/assemble-veda.sh` 默认以 `--package-mode dual` 产出面向 CentOS 7.9+（免 root、免 FUSE）的可复现双包 Linux x86_64 归档：
 
-1. **构建 `CI-VeriCore`（`vericore-cli`）**：调用 `components/CI-VeriCore/scripts/package-release.sh`（自动复用 `tools/packs/slang/` 离线缓存），编译基线 x86-64、最小动态链接闭包的 `vericore-cli` 与 `vericore-daemon`。
-2. **构建 `VPlatform` 便携运行时**：调用 `components/VPlatform/packaging/runtime/build.sh`（支持 `--headless` 或本地 `tools/packs/electron/*.zip`），组装高版本私有 `glibc` 加载器、Electron 微端、Rust `vplatform-host` 与 `vp-plugin-vericore`。
-3. **组装统一目录**：将 `VPlatform` 基础包解压至 `dist/veda-<ver>-linux-x86_64/`，并把 `vericore-cli` / `vericore-daemon` 直接安装到 `plugins/vp-plugin-vericore/bin/`。
-4. **挂入工具包与 FSDB 桥**：复制已就绪的 `tools/packs/permissive/`、`tools/wrappers/veda-fsdb-bridge`、品牌图标及许可文件。
-5. **校验归档内容**：确认无宿主专属二进制（`ghdl`、`vcs`、`verdi`、`fsdb2vcd`、`spyglass`、`xrun`）混入便携包。
-6. **生成 `./veda` 启动器与 `.tar.zst` + `SHA256SUMS`**：生成顶层 `./veda` 入口，自动配置 `VPLATFORM_VERICORE_BIN`、`VERICORE_FORMATTER_DIR`、`VERICORE_YOSYS_DIR`、`VERICORE_FORMAL_SOLVER_DIR`、`VERICORE_YOSYS_SLANG` 与 `VEDA_FSDB_BRIDGE_BIN`（始终尊重用户显式环境变量覆盖）后 `exec` 启动 `./vplatform "$@"`。
+1. **自动拉取并校验开源增强工具（`scripts/fetch-tools.sh --download`）**：自动获取/构建并洁净冒烟验证 Electron v33.4.11、`libslang v12.2` + 独立 `slang` CLI、Verible 静态格式化器、经 `scripts/extract-oss-cad-pack.py` 精简提取的自包含 OSS CAD Suite 运行时（`yosys`、`yosys-abc`、`yosys-smtbmc`、`yosys-slang` `slang.so`、`sby`、`btormc`、`bitwuzla`、`z3`、`ghdl`、`surfer`）以及 `rIC3`。
+2. **构建 `CI-VeriCore`（`vericore-cli`）**：调用 `components/CI-VeriCore/scripts/package-release.sh`（自动复用 `tools/packs/slang/` 缓存），编译基线 x86-64、最小动态链接闭包的 `vericore-cli` 与 `vericore-daemon`。
+3. **构建 `VPlatform` 便携运行时**：自动补齐 `components/VPlatform` 的 `pnpm install --frozen-lockfile`，调用 `components/VPlatform/packaging/runtime/build.sh`（支持 `--headless` 或 `tools/packs/electron/*.zip`）组装私有 `glibc` 加载器、Electron 微端、Rust `vplatform-host` 与 `vp-plugin-vericore`。
+4. **产出轻量核心便携包（`dist/veda-<ver>-linux-x86_64.tar.gz`）**：组合 `VPlatform`、`plugins/vp-plugin-vericore/bin/{vericore-cli,vericore-daemon}`、`tools/wrappers/veda-fsdb-bridge`、品牌图标、许可文件及 `./veda` 顶层启动器（支持 `./veda`、`./veda --selfcheck`、`./veda --doctor-tools`、`./veda vericore ...`），校验零商业宿主工具与零增强工具膨胀。
+5. **产出独立外部增强工具扩展包（`dist/veda-<ver>-tools-linux-x86_64.tar.gz`）**：将 `tools/packs/{oss-cad,permissive,ghdl,surfer}` 与 `licenses/tools-pack/` 打包在同一顶层目录 `veda-<ver>-linux-x86_64/` 下，与核心包同目录 `tar -xzf` 解压即可自动覆盖挂载全部 11 项开源增强工具（任一工具缺失即 fail-closed 报错）。
+6. **生成统一 `dist/SHA256SUMS`**：同时校验两份标准 `.tar.gz` 归档（CentOS 7.9 原生 `tar 1.26` 无需 `zstd` 即可直接解压），并在本地 `dist/veda-<ver>-linux-x86_64/` 保留合并就绪目录供 `./bin/veda launch` 直接启动（另支持 `--package-mode core`、`--package-mode all-in-one` 及可选 `--also-zstd`）。
 
 ---
 

@@ -46,7 +46,7 @@ VEDA 完整沿用 `VPlatform` 的双线 PR 推进模型：
 1. `git switch dev && git pull --ff-only`，确认主仓与两个子模块工作树 100% 干净。
 2. 切出冻结分支：`git switch -c release/v<ver>`（只做版本号同步、门禁验证与装配，不夹带新功能）。
 3. 确认 `package.json`、`manifests/versions.env`（`VEDA_VERSION`）与 `manifests/components.toml`（`[suite].version`）版本号完全一致。
-4. 运行 `bash scripts/gates.sh --job all` 全绿，并演练 `./bin/veda assemble --dry-run`（或 `--full`）。
+4. 运行 `bash scripts/gates.sh --job all` 全绿，并演练 `./bin/veda assemble --dry-run`（或 `./bin/veda assemble --full` 生成 `dist/veda-<ver>-linux-x86_64.tar.gz`、`dist/veda-<ver>-tools-linux-x86_64.tar.gz` 与 `dist/SHA256SUMS`）。
 5. 将带时间戳与提交 SHA 的不可变验收证据固化至 `evidence/v<ver>/AC-MATRIX.md`（严禁覆盖历史批次）。
 6. 通过 PR 将 `release/v<ver>` 合入 `main`（merge commit），在 `main` 上打 annotated tag 并推送以触发 `.github/workflows/release.yml`：
    ```bash

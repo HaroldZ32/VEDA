@@ -105,6 +105,10 @@ function resolveTool(repoRoot, tool, env) {
       return { available: true, source: 'env', resolved_path: tarball };
     }
     const slangPackDir = path.join(packsRoot, 'slang');
+    const slangCliBin = path.join(packsRoot, 'permissive', 'bin', 'slang');
+    if (isExecutable(slangCliBin)) {
+      return { available: true, source: 'tool-pack', resolved_path: slangCliBin };
+    }
     if (fs.existsSync(slangPackDir)) {
       const cached = fs.readdirSync(slangPackDir).find((f) => f.endsWith('.tar.gz'));
       if (cached) {
@@ -154,6 +158,21 @@ function resolveTool(repoRoot, tool, env) {
   const inPack = findInDirs(packDirs, tool.binaries);
   if (inPack) return { available: true, source: 'tool-pack', resolved_path: inPack };
 
+  if (tool.id === 'ghdl-and-host-git') {
+    const packedGhdl = findInDirs(
+      [path.join(packsRoot, 'ghdl', 'bin'), path.join(packsRoot, 'oss-cad', 'bin')],
+      ['ghdl'],
+    );
+    if (packedGhdl) return { available: true, source: 'tool-pack', resolved_path: packedGhdl };
+    const inLocal = findInDirs([localToolsDir], ['ghdl']);
+    if (inLocal) return { available: true, source: 'local-tools', resolved_path: inLocal };
+    const hostGhdl = findInDirs(pathDirs, ['ghdl']);
+    if (hostGhdl) return { available: true, source: 'host-path', resolved_path: hostGhdl };
+    const hostGit = findInDirs(pathDirs, ['git']);
+    if (hostGit) return { available: true, source: 'host-path', resolved_path: hostGit };
+    return { available: false, source: 'missing', resolved_path: null };
+  }
+
   if (tool.mount_scope === 'local-tool') {
     const inLocal = findInDirs([localToolsDir], tool.binaries);
     if (inLocal) return { available: true, source: 'local-tools', resolved_path: inLocal };
@@ -177,11 +196,36 @@ function resolveTool(repoRoot, tool, env) {
   return { available: false, source: 'missing', resolved_path: null };
 }
 
-function resolveVericoreBinary(repoRoot, env) {
+function resolveVericoreBinary(repoRoot, env, vedaVersion = '0.1.0') {
   const packsRoot = env.VEDA_PACKS_DIR || path.join(repoRoot, 'tools', 'packs');
+  const arch = os.arch() === 'x64' ? 'x86_64' : os.arch();
   const candidates = [
     { source: 'env', path: env.VPLATFORM_VERICORE_BIN },
     { source: 'tool-pack', path: path.join(packsRoot, 'vp-plugin-vericore', 'bin', 'vericore-cli') },
+    {
+      source: 'assembled-bundle',
+      path: path.join(
+        repoRoot,
+        'dist',
+        `veda-${vedaVersion}-linux-${arch}`,
+        'plugins',
+        'vp-plugin-vericore',
+        'bin',
+        'vericore-cli',
+      ),
+    },
+    {
+      source: 'local-build',
+      path: path.join(
+        repoRoot,
+        'components',
+        'CI-VeriCore',
+        'target',
+        `${arch}-unknown-linux-gnu`,
+        'release',
+        'vericore-cli',
+      ),
+    },
     { source: 'local-build', path: path.join(repoRoot, 'components', 'CI-VeriCore', 'target', 'release', 'vericore-cli') },
     { source: 'local-build', path: path.join(repoRoot, 'components', 'CI-VeriCore', 'target', 'debug', 'vericore-cli') },
   ];
@@ -218,7 +262,11 @@ export function buildReport(repoRoot = DEFAULT_ROOT, env = process.env) {
     };
   });
 
-  const vericoreEngine = resolveVericoreBinary(repoRoot, env);
+  const vericoreEngine = resolveVericoreBinary(
+    repoRoot,
+    env,
+    versions.VEDA_VERSION || manifest.suite?.version || '0.1.0',
+  );
   const fsdbBridge = path.join(repoRoot, 'tools', 'wrappers', 'veda-fsdb-bridge');
 
   const tools = (manifest.tools || []).map((tool) => {
@@ -263,8 +311,16 @@ export function buildReport(repoRoot = DEFAULT_ROOT, env = process.env) {
   const slangCache = path.join(packsRoot, 'slang');
   if (fs.existsSync(slangCache)) exportsMap.VERICORE_SLANG_CACHE_DIR = slangCache;
 
+  const packedGhdl = findInDirs(
+    [path.join(packsRoot, 'ghdl', 'bin'), path.join(packsRoot, 'oss-cad', 'bin')],
+    ['ghdl'],
+  );
   const localGhdl = findInDirs([localToolsDir], ['ghdl']);
-  if (localGhdl) exportsMap.VERICORE_GHDL = localGhdl;
+  if (packedGhdl) exportsMap.VERICORE_GHDL = packedGhdl;
+  else if (localGhdl) exportsMap.VERICORE_GHDL = localGhdl;
+
+  const packedSurfer = findInDirs([path.join(packsRoot, 'surfer', 'bin')], ['surfer']);
+  if (packedSurfer) exportsMap.VEDA_SURFER_BIN = packedSurfer;
 
   const elecBin = path.join(packsRoot, 'electron', 'electron');
   if (isExecutable(elecBin)) exportsMap.VPLATFORM_ELECTRON_BIN = elecBin;
