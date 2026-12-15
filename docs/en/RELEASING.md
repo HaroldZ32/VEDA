@@ -7,7 +7,7 @@
 
 ## 1. Branch Model
 
-VEDA mirrors `VPlatform`'s exact dual-line PR workflow:
+VEDA mirrors `VPlatform`'s dual-line PR workflow:
 - **`main`**: Protected release line. Moves **only** when a `release/v<ver>` freeze branch promotes `dev` via Pull Request.
 - **`dev`**: Permanent integration line tracking the latest vetted `dev` commits of `components/VPlatform` and `components/CI-VeriCore`.
 - **Working branches**: Short-lived `feat/<slug>`, `fix/<slug>`, `chore/<slug>`, `docs/<slug>` branches created off `dev` and merged back into `dev` via PR (`--no-ff` merge commit allowed).
@@ -33,10 +33,10 @@ Allowed types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`,
 2. Update the target submodule commit cleanly (never edit inside submodules directly):
    ```bash
    git -C components/VPlatform fetch origin dev
-   git -C components/VPlatform checkout --detach <new-sha>
+   git -C components/VPlatform checkout --detach FETCH_HEAD
    ```
 3. Update the matching commit SHA, version, and any upstream SHA-256 digests in `manifests/versions.env` and `manifests/components.toml`.
-4. Run `bash scripts/gates.sh --job all` — `tests/integrator.test.mjs` automatically verifies exact upstream contract & SHA-256 parity.
+4. Run `bash scripts/gates.sh --job all` — `tests/integrator.test.mjs` verifies exact upstream contract & SHA-256 parity.
 5. Commit explicit paths and open a PR into `dev`.
 
 ---
@@ -45,13 +45,13 @@ Allowed types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`,
 
 1. `git switch dev && git pull --ff-only`, verify clean tree and clean submodules.
 2. Cut freeze branch: `git switch -c release/v<ver>` (version sync, gates, evidence & assembly only — no new features).
-3. Ensure `package.json`, `manifests/versions.env` (`VEDA_VERSION`), and `manifests/components.toml` (`[integrator].version`) match `<ver>`.
+3. Ensure `package.json`, `manifests/versions.env` (`VEDA_VERSION`), and `manifests/components.toml` (`[suite].version`) match `<ver>`.
 4. Run `bash scripts/gates.sh --job all` until 100% green and rehearse `./bin/veda assemble --dry-run` (or `--full`).
 5. Record immutable release verification evidence under `evidence/v<ver>/AC-MATRIX.md` (with timestamp and commit SHA; never overwrite an earlier batch).
 6. Merge `release/v<ver>` into `main` via PR (merge commit), tag `main` with an annotated tag, and push the tag to trigger `.github/workflows/release.yml`:
    ```bash
    git switch main && git pull --ff-only
-   git tag -a v0.1.0 -m "VEDA 0.1.0 — Unified VPlatform + CI-VeriCore process-isolated integrator"
+   git tag -a v0.1.0 -m "VEDA 0.1.0 — Turnkey VPlatform + CI-VeriCore EDA suite"
    git push origin v0.1.0
    ```
 7. Merge `main` back into `dev` if needed to keep both lines synchronized.

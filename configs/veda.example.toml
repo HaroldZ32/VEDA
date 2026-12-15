@@ -1,6 +1,8 @@
-# VEDA Workspace & Integrator Example Configuration (`vplatform.toml`)
-# Copy to your RTL / SoC project root as `vplatform.toml` and launch via:
-#   ./bin/veda launch --workspace /path/to/your/project/vplatform.toml
+# VEDA / VPlatform Workspace Configuration Example (`vplatform.toml`)
+# Place in your RTL / SoC project root and open via:
+#   ./veda --workspace /path/to/your/project/vplatform.toml
+# Note: Theme, font size, and VNC Crisp settings are stored automatically in your
+# personal workbench preferences and stay consistent across projects.
 
 [project]
 default_target = "lint"
@@ -20,19 +22,12 @@ filelists = ["tb/sim.f"]
 lib_search_paths = ["libs/sim"]
 lib_names = ["stdcells.v", "sram.sv"]
 
-[ui]
-theme = "shenye"
-font_size = 13
-vnc_crisp = true
-
-# Optional external engine / enhancement tool overrides are passed via environment
-# (`eval "$(./bin/veda env)"`) so VPlatform remains 100% engine-neutral and LGPL-2.1
-# / BYOT replacement freedom is always preserved:
-#   VPLATFORM_VERICORE_BIN      -> custom or bundled vericore-cli (LGPL-2.1)
-#   VERICORE_FORMATTER_DIR      -> verible-verilog-format / slang-format
-#   VERICORE_YOSYS_DIR          -> yosys / sby / yosys-smtbmc
-#   VERICORE_YOSYS_SLANG        -> 1 (when slang.so is installed)
-#   VERICORE_FORMAL_SOLVER_DIR  -> rIC3 / btormc / bitwuzla / z3
-#   VERICORE_VHDL_WORKER        -> vericore-vhdl-worker / rust_hdl_worker
-#   VERICORE_GHDL               -> optional user-local BYOT ghdl (GPL-2.0+)
-#   VEDA_FSDB_BRIDGE_BIN        -> clean-room MIT SubprocessWaveBackend wrapper
+# Optional custom tool paths can be overridden via environment variables (`eval "$(./bin/veda env)"`):
+#   VPLATFORM_VERICORE_BIN      -> vericore-cli path
+#   VERICORE_FORMATTER_DIR      -> verible-verilog-format / slang-format directory
+#   VERICORE_YOSYS_DIR          -> yosys / sby / yosys-smtbmc directory
+#   VERICORE_YOSYS_SLANG        -> 1 (when yosys slang.so plugin is available)
+#   VERICORE_FORMAL_SOLVER_DIR  -> rIC3 / btormc / bitwuzla / z3 directory
+#   VERICORE_VHDL_WORKER        -> external JSON VHDL worker binary
+#   VERICORE_GHDL               -> optional local ghdl binary
+#   VEDA_FSDB_BRIDGE_BIN        -> tools/wrappers/veda-fsdb-bridge

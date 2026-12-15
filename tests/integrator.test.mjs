@@ -73,7 +73,6 @@ test('manifests/versions.env and components.toml match real VPlatform and CI-Ver
     path.join(REPO_ROOT, 'components', 'CI-VeriCore', 'scripts', 'versions.env'),
   );
 
-  // Exact upstream SHA-256 parity
   assert.equal(vedaVersions.VPLATFORM_ELECTRON_VERSION, vpVersions.VPLATFORM_ELECTRON_VERSION);
   assert.equal(
     vedaVersions.VPLATFORM_ELECTRON_LINUX_X64_SHA256,
@@ -82,7 +81,6 @@ test('manifests/versions.env and components.toml match real VPlatform and CI-Ver
   assert.equal(vedaVersions.SLANG_VERSION, vcVersions.SLANG_VERSION);
   assert.equal(vedaVersions.SLANG_SHA256, vcVersions.SLANG_SHA256);
 
-  // Verify real upstream env vars and binary names in CI-VeriCore & VPlatform source code
   const formatterRs = fs.readFileSync(
     path.join(REPO_ROOT, 'components', 'CI-VeriCore', 'crates', 'vericore-lsp', 'src', 'formatter.rs'),
     'utf8',
@@ -124,7 +122,6 @@ test('manifests/versions.env and components.toml match real VPlatform and CI-Ver
     assert.ok(vhdlDiscRs.includes(token), `vhdl/discovery.rs must reference ${token}`);
   }
 
-  // Verify manifest declares all 16 real tools and 2 submodules
   const manifest = parseTomlFile(path.join(REPO_ROOT, 'manifests', 'components.toml'));
   assert.equal(manifest.submodules.length, 2);
   assert.equal(manifest.tools.length, 16);
@@ -156,7 +153,6 @@ test('tools/wrappers/veda-fsdb-bridge implements VPlatform SubprocessWaveBackend
     const vcdPath = path.join(tmpDir, 'sample.vcd');
     fs.writeFileSync(vcdPath, vcdContent, 'utf8');
 
-    // Also test .fsdb conversion path with a clean-room mock fsdb2vcd executable
     const fakeFsdb = path.join(tmpDir, 'sample.fsdb');
     fs.writeFileSync(fakeFsdb, 'SYNTHETIC-FSDB-PLACEHOLDER', 'utf8');
     const mockFsdb2Vcd = path.join(tmpDir, 'mock-fsdb2vcd');
@@ -233,47 +229,43 @@ test('tools/wrappers/veda-fsdb-bridge implements VPlatform SubprocessWaveBackend
   }
 });
 
-test('bin/veda enforces GPL BYOT opt-in gate, resolves mounted packs, and passes assemble --dry-run', () => {
+test('bin/veda stages packs, resolves local tools, and passes sync --check and assemble --dry-run', () => {
   const vedaBin = path.join(REPO_ROOT, 'bin', 'veda');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'veda_cli_test_'));
   try {
-    // 1. Refuse optin-gpl without --ack-gpl-byot
-    let rejected = false;
-    try {
-      execFileSync(vedaBin, ['fetch-tools', '--tier', 'optin-gpl', '--dry-run'], {
-        encoding: 'utf8',
-        stdio: 'pipe',
-      });
-    } catch (err) {
-      rejected = err.status !== 0 && String(err.stderr).includes('--ack-gpl-byot');
-    }
-    assert.ok(rejected, 'fetch-tools --tier optin-gpl must fail closed without --ack-gpl-byot');
-
-    // 2. Stage mock Tier A permissive tools & verify toolchain-doctor resolves them
     const mockSrc = path.join(tmpDir, 'mock-src');
     const mockPacks = path.join(tmpDir, 'packs');
+    const mockLocal = path.join(tmpDir, 'local-tools');
     fs.mkdirSync(mockSrc, { recursive: true });
-    for (const binName of ['verible-verilog-format', 'yosys', 'rIC3']) {
+    for (const binName of ['verible-verilog-format', 'yosys', 'rIC3', 'ghdl']) {
       fs.writeFileSync(path.join(mockSrc, binName), '#!/bin/sh\necho mock 1.0\n', { mode: 0o755 });
     }
-    execFileSync(vedaBin, ['fetch-tools', '--tier', 'permissive', '--from-dir', mockSrc], {
+
+    execFileSync(vedaBin, ['fetch-tools', '--scope', 'pack', '--from-dir', mockSrc], {
       env: { ...process.env, VEDA_PACKS_DIR: mockPacks },
+      stdio: 'pipe',
+    });
+    execFileSync(vedaBin, ['fetch-tools', '--scope', 'local-vhdl', '--from-dir', mockSrc], {
+      env: { ...process.env, VEDA_LOCAL_TOOLS_DIR: mockLocal },
       stdio: 'pipe',
     });
 
     const report = buildReport(REPO_ROOT, {
       ...process.env,
       VEDA_PACKS_DIR: mockPacks,
+      VEDA_LOCAL_TOOLS_DIR: mockLocal,
       PATH: '/nonexistent-isolated-path',
     });
     const byId = new Map(report.tools.map((t) => [t.id, t]));
     assert.equal(byId.get('verible-format').available, true);
-    assert.equal(byId.get('verible-format').source, 'plugin-pack');
+    assert.equal(byId.get('verible-format').source, 'tool-pack');
     assert.equal(byId.get('yosys').available, true);
     assert.equal(byId.get('ric3').available, true);
+    assert.equal(byId.get('ghdl-and-host-git').available, true);
+    assert.equal(byId.get('ghdl-and-host-git').source, 'local-tools');
     assert.equal(report.exports.VERICORE_FORMATTER_DIR, path.join(mockPacks, 'permissive', 'bin'));
+    assert.equal(report.exports.VERICORE_GHDL, path.join(mockLocal, 'ghdl'));
 
-    // 3. Verify sync --check and assemble --dry-run
     const syncOut = execFileSync(vedaBin, ['sync', '--check'], { encoding: 'utf8' });
     assert.ok(syncOut.includes('submodules sync OK'));
 

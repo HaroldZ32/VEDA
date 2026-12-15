@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Deterministic brand asset generator for VEDA (Unified EDA Workbench & Integrator).
+Deterministic brand asset generator for VEDA (Turnkey EDA Workbench & RTL Signoff Suite).
 
 Generates:
   - assets/logo/veda-icon.svg      (512x512 vector icon)
@@ -26,8 +26,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 LOGO_DIR = REPO_ROOT / "assets" / "logo"
 
 ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="vedaIconTitle vedaIconDesc">
-  <title id="vedaIconTitle">VEDA — Unified EDA Workbench &amp; Toolchain Integrator</title>
-  <desc id="vedaIconDesc">Dark silicon IC package squircle with four-tier process-isolated bus pins surrounding a luminous cyan-and-emerald V waveguide, amber micro-kernel diamond node, and digital waveform pulse.</desc>
+  <title id="vedaIconTitle">VEDA — Turnkey EDA Workbench &amp; RTL Signoff Suite</title>
+  <desc id="vedaIconDesc">Dark silicon IC package squircle with four functional EDA bus pin banks surrounding a luminous cyan-and-emerald V waveguide, amber micro-kernel diamond node, and digital waveform pulse.</desc>
   <defs>
     <linearGradient id="dieBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0A1020"/>
@@ -89,29 +89,29 @@ ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" widt
     <path d="M 416 438 L 438 438 L 438 416"/>
   </g>
 
-  <!-- Four-Tier Process-Isolated Bus Contact Pins -->
-  <!-- Top: Tier A Permissive Pack (Cyan) -->
+  <!-- Four EDA Functional Bus Contact Pins -->
+  <!-- Top: RTL Editing & Incremental LSP (Cyan) -->
   <g fill="#38BDF8" opacity="0.92">
     <rect x="176" y="42" width="16" height="30" rx="5"/>
     <rect x="218" y="42" width="16" height="30" rx="5"/>
     <rect x="278" y="42" width="16" height="30" rx="5"/>
     <rect x="320" y="42" width="16" height="30" rx="5"/>
   </g>
-  <!-- Right: Tier B Weak-Copyleft Process Engines (Emerald) -->
+  <!-- Right: 68-Rule Static Lint & Auto-Formal (Emerald) -->
   <g fill="#34D399" opacity="0.92">
     <rect x="440" y="176" width="30" height="16" rx="5"/>
     <rect x="440" y="218" width="30" height="16" rx="5"/>
     <rect x="440" y="278" width="30" height="16" rx="5"/>
     <rect x="440" y="320" width="30" height="16" rx="5"/>
   </g>
-  <!-- Bottom: Tier C GPL BYOT Opt-In Isolation (Amber) -->
+  <!-- Bottom: Schematic Logic Cone & Waveform Debug (Amber) -->
   <g fill="#FBBF24" opacity="0.90">
     <rect x="176" y="440" width="16" height="30" rx="5"/>
     <rect x="218" y="440" width="16" height="30" rx="5"/>
     <rect x="278" y="440" width="16" height="30" rx="5"/>
     <rect x="320" y="440" width="16" height="30" rx="5"/>
   </g>
-  <!-- Left: Tier D Commercial EDA HostCleanEnv (Violet) -->
+  <!-- Left: VCS, Host Terminal & Enterprise EDA (Violet) -->
   <g fill="#A78BFA" opacity="0.90">
     <rect x="42" y="176" width="30" height="16" rx="5"/>
     <rect x="42" y="218" width="30" height="16" rx="5"/>
@@ -153,8 +153,8 @@ ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" widt
 """
 
 BANNER_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="vedaBannerTitle vedaBannerDesc">
-  <title id="vedaBannerTitle">VEDA — Unified EDA Workbench &amp; Process-Isolated Toolchain Integrator</title>
-  <desc id="vedaBannerDesc">Hero banner for VEDA featuring the silicon V icon on the left, VEDA wordmark, bilingual subtitle, and integrated architecture badges.</desc>
+  <title id="vedaBannerTitle">VEDA — Turnkey RTL Workbench, Incremental Signoff &amp; Waveform Debug Suite</title>
+  <desc id="vedaBannerDesc">Hero banner for VEDA featuring the silicon V icon, VEDA wordmark, subtitle, and core RTL workbench capability pills.</desc>
   <defs>
     <linearGradient id="bannerBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#070D19"/>
@@ -226,31 +226,31 @@ BANNER_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" w
   <!-- Wordmark & Taglines -->
   <text x="312" y="114" font-family="Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
         font-size="74" font-weight="800" letter-spacing="8" fill="url(#wordmarkGrad)">VEDA</text>
-  <rect x="614" y="70" width="136" height="32" rx="16" fill="#0EA5E9" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
-  <text x="682" y="91" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
-        font-size="14" font-weight="700" fill="#7DD3FC">INTEGRATOR</text>
+  <rect x="614" y="70" width="126" height="32" rx="16" fill="#0EA5E9" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="677" y="91" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+        font-size="14" font-weight="700" fill="#7DD3FC">EDA SUITE</text>
 
   <text x="314" y="156" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif"
-        font-size="21" font-weight="600" fill="#E2E8F0">Unified EDA Workbench &amp; Process-Isolated Toolchain Integrator</text>
+        font-size="21" font-weight="600" fill="#E2E8F0">Turnkey RTL Workbench, Incremental Signoff &amp; Waveform Debug Suite</text>
   <text x="314" y="188" font-family="'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-        font-size="18" font-weight="500" fill="#94A3B8">微内核 EDA 统一工作台与多工具协议隔离集成发行版 · VPlatform + CI-VeriCore</text>
+        font-size="18" font-weight="500" fill="#94A3B8">开箱即用的数字前端 RTL 研发、增量签核、形式化与波形联调套件 · VPlatform + CI-VeriCore</text>
 
-  <!-- Architecture Feature Pills -->
+  <!-- Core Tool Capability Pills -->
   <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">
-    <rect x="314" y="216" width="152" height="32" rx="8" fill="#0E223D" stroke="#38BDF8" stroke-opacity="0.55"/>
-    <text x="390" y="237" text-anchor="middle" fill="#7DD3FC">VPlatform dev</text>
+    <rect x="314" y="216" width="144" height="32" rx="8" fill="#0E223D" stroke="#38BDF8" stroke-opacity="0.55"/>
+    <text x="386" y="237" text-anchor="middle" fill="#7DD3FC">68-Rule Lint</text>
 
-    <rect x="478" y="216" width="166" height="32" rx="8" fill="#0C2A25" stroke="#34D399" stroke-opacity="0.55"/>
-    <text x="561" y="237" text-anchor="middle" fill="#6EE7B7">CI-VeriCore dev</text>
+    <rect x="470" y="216" width="144" height="32" rx="8" fill="#0C2A25" stroke="#34D399" stroke-opacity="0.55"/>
+    <text x="542" y="237" text-anchor="middle" fill="#6EE7B7">Monaco VEdit</text>
 
-    <rect x="656" y="216" width="144" height="32" rx="8" fill="#2A200E" stroke="#FBBF24" stroke-opacity="0.55"/>
-    <text x="728" y="237" text-anchor="middle" fill="#FDE68A">4-Tier License</text>
+    <rect x="626" y="216" width="136" height="32" rx="8" fill="#2A200E" stroke="#FBBF24" stroke-opacity="0.55"/>
+    <text x="694" y="237" text-anchor="middle" fill="#FDE68A">RCA &amp; Cone</text>
 
-    <rect x="812" y="216" width="136" height="32" rx="8" fill="#1F1A38" stroke="#A78BFA" stroke-opacity="0.55"/>
-    <text x="880" y="237" text-anchor="middle" fill="#DDD6FE">Zero-Port IPC</text>
+    <rect x="774" y="216" width="144" height="32" rx="8" fill="#1F1A38" stroke="#A78BFA" stroke-opacity="0.55"/>
+    <text x="846" y="237" text-anchor="middle" fill="#DDD6FE">Auto-Formal</text>
 
-    <rect x="960" y="216" width="166" height="32" rx="8" fill="#132238" stroke="#64748B" stroke-opacity="0.65"/>
-    <text x="1043" y="237" text-anchor="middle" fill="#E2E8F0">16+ Tool Mounts</text>
+    <rect x="930" y="216" width="148" height="32" rx="8" fill="#132238" stroke="#64748B" stroke-opacity="0.65"/>
+    <text x="1004" y="237" text-anchor="middle" fill="#E2E8F0">CentOS 7.9+</text>
   </g>
 </svg>
 """
@@ -330,7 +330,7 @@ def render_icon_png(size: int = 512) -> Image.Image:
     ]:
         draw.line(pts, fill=fid_col, width=fid_w, joint="curve")
 
-    # 4-tier bus pins
+    # 4-side EDA bus pins
     for x in (176, 218, 278, 320):
         draw.rounded_rectangle([s(x), s(42), s(x + 16), s(72)], radius=s(5), fill=(56, 189, 248, 238))
         draw.rounded_rectangle([s(x), s(440), s(x + 16), s(470)], radius=s(5), fill=(251, 191, 36, 235))

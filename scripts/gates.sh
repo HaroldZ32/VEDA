@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Unified local & CI gate runner for VEDA (mirroring VPlatform/scripts/gates.sh).
-# Usage: bash scripts/gates.sh [--job <all|static-lint|submodules|license-isolation|bilingual-docs|integrator-test|doctor-smoke>]
+# Unified local & CI gate runner for VEDA.
+# Usage: bash scripts/gates.sh [--job <all|static-lint|submodules|manifest-audit|bilingual-docs|integrator-test|doctor-smoke>]
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
@@ -23,7 +23,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -h|--help)
-            echo "Usage: $0 [--job <all|static-lint|submodules|license-isolation|bilingual-docs|integrator-test|doctor-smoke>]" >&2
+            echo "Usage: $0 [--job <all|static-lint|submodules|manifest-audit|bilingual-docs|integrator-test|doctor-smoke>]" >&2
             exit 0
             ;;
         *)
@@ -142,19 +142,18 @@ run_submodules() {
         fi
     done
 
-    # Verify .gitmodules pins canonical GitHub URLs and dev branch
     grep -q 'url = https://github.com/HaroldZ32/VPlatform.git' .gitmodules
     grep -q 'url = https://github.com/HaroldZ32/CI-VeriCore.git' .gitmodules
     echo "submodules clean & pinned OK"
 }
 
-run_license_isolation() {
-    echo "==> [gate: license-isolation] 4-tier license isolation & negative-control audit"
-    node scripts/check-license-isolation.mjs
+run_manifest_audit() {
+    echo "==> [gate: manifest-audit] component manifest & boundary check"
+    node scripts/check-manifests.mjs
 }
 
 run_bilingual_docs() {
-    echo "==> [gate: bilingual-docs] 1:1 EN/zh-CN parity & link integrity audit"
+    echo "==> [gate: bilingual-docs] doc pair & link integrity check"
     node scripts/check-bilingual-docs.mjs
 }
 
@@ -171,7 +170,7 @@ run_doctor_smoke() {
       const data = JSON.parse(fs.readFileSync(0, 'utf8'));
       if (data.submodules.length !== 2) throw new Error('expected 2 submodules');
       if (!data.submodules.every((s) => s.pinned_ok)) throw new Error('submodule pin mismatch');
-      if (data.tools.length !== 16) throw new Error('expected 16 real tools, got ' + data.tools.length);
+      if (data.tools.length !== 16) throw new Error('expected 16 tools, got ' + data.tools.length);
       console.log('doctor --json verified OK (' + data.tools.length + ' tools, 2 submodules)');
     "
 }
@@ -180,7 +179,7 @@ case "${JOB}" in
     all)
         run_static_lint
         run_submodules
-        run_license_isolation
+        run_manifest_audit
         run_bilingual_docs
         run_integrator_test
         run_doctor_smoke
@@ -188,7 +187,7 @@ case "${JOB}" in
         ;;
     static-lint) run_static_lint ;;
     submodules) run_submodules ;;
-    license-isolation) run_license_isolation ;;
+    manifest-audit) run_manifest_audit ;;
     bilingual-docs) run_bilingual_docs ;;
     integrator-test) run_integrator_test ;;
     doctor-smoke) run_doctor_smoke ;;

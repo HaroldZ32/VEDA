@@ -9,18 +9,12 @@ All notable changes to **`VEDA`** are documented in this file following [Keep a 
 ## [Unreleased] — `dev` Baseline (`v0.1.0-dev`)
 
 ### Added
-- **Core Submodule Integration (`dev` baseline)**:
-  - Pinned `components/VPlatform` (`dev` @ `b52c9422ed2610fd04aa138e532bfa2801adc4ec`, `v0.1.0`, MIT).
-  - Pinned `components/CI-VeriCore` (`dev` @ `5162946ec36b2fd4e7237a26a021b29c5cfafd08`, `v0.1.1`, LGPL-2.1-only).
-- **Four-Tier License Isolation & 16-Tool Mounting Architecture**:
-  - Added machine-readable `manifests/components.toml` and SHA-256-pinned `manifests/versions.env` registering all 16 real third-party enhancement tools invoked by `VPlatform` and `CI-VeriCore`.
-  - Added fail-closed `scripts/check-license-isolation.mjs` gate with 4 negative-control falsification tests.
-  - Added clean-room MIT `tools/wrappers/veda-fsdb-bridge` speaking `VPlatform/crates/vp-wave` `SubprocessWaveBackend` zero-port `Content-Length` JSON-RPC 2.0.
-- **Unified Integrator CLI & Packaging Pipeline**:
-  - Added `bin/veda` (`doctor`, `sync`, `env`, `fetch-tools`, `assemble`, `launch`, `gates`).
-  - Added `scripts/toolchain-doctor.mjs`, `scripts/fetch-tools.sh` (with `--ack-gpl-byot` user-local GPL guard), `scripts/assemble-veda.sh` (with zero-GPL bundle guard), `scripts/gates.sh`, and GitHub Actions CI/Release workflows.
-- **Brand Assets & Full Bilingual Documentation**:
-  - Added deterministic `scripts/generate-brand-assets.py` generating `assets/logo/{veda-icon.svg,veda-banner.svg,veda-icon-512.png,veda-icon-128.png,veda-icon.ico}`.
-  - Added 100% 1:1 English and Simplified Chinese documentation (`README*.md`, `AGENT*.md`, `THIRD_PARTY_NOTICES*.md`, `CONTRIBUTING*.md`, `CHANGELOG*.md`, `tools/README*.md`, and `docs/{en,zh-CN}/*`) guarded by `scripts/check-bilingual-docs.mjs`.
-- **Verification**:
-  - Added `tests/integrator.test.mjs` cross-checking `manifests/` verbatim against `components/VPlatform` and `components/CI-VeriCore` source code, running `veda-fsdb-bridge` JSON-RPC 2.0 E2E tests, and verifying `bin/veda` CLI policies.
+- **Core Suite Submodules (`dev` baseline)**:
+  - Pinned `components/VPlatform` (`dev` @ `b52c9422ed2610fd04aa138e532bfa2801adc4ec`, `v0.1.0`) — Monaco + TextMate `VEdit`, signal driver/load tracing, visual 3-way SVN merge, `ChipInsight` Graph-RCA & waivers, `Schematic`, `wellen` + WCP `Waveform`, `AI Fixer`, zero-port Rust host, and CentOS 7.9+ runtime.
+  - Pinned `components/CI-VeriCore` (`dev` @ `5162946ec36b2fd4e7237a26a021b29c5cfafd08`, `v0.1.1`) — 68-rule incremental SV/Verilog/VHDL-2008 Lint, native LSP 3.17, `.libdb`, SGDC/SDC, `.vcilm`, opaque IP skip & stub recovery, `baseline-diff`, and Tier-3 Auto-Formal.
+- **External Enhancement Tool Mounts & FSDB Waveform Bridge**:
+  - Added `manifests/components.toml` and SHA-256-pinned `manifests/versions.env` covering all 16 supported external tools (`electron`, `libslang`, `verible-verilog-format`, `slang-format`, `yosys`, `yosys-slang`, `sby`, `rIC3`, `btormc`, `bitwuzla`, `z3`, `vericore-vhdl-worker`, `surfer`, `svn`/`ssh`, `ghdl`/`git`, and host commercial EDA interop).
+  - Added `tools/wrappers/veda-fsdb-bridge` implementing `VPlatform/crates/vp-wave` zero-port `Content-Length` JSON-RPC 2.0 `SubprocessWaveBackend`.
+- **CLI, Packaging, Brand Icons & Verification**:
+  - Added `bin/veda` (`doctor`, `sync`, `env`, `fetch-tools`, `assemble`, `launch`, `gates`), `scripts/generate-brand-assets.py` (`assets/logo/*`), `scripts/check-manifests.mjs`, `scripts/gates.sh`, `tests/integrator.test.mjs`, and GitHub Actions CI/Release workflows.
+  - Added complete `README` and `docs/{en,zh-CN}/` guides covering architecture, RTL workflows, enhancement tools, CentOS 7.9 deployment, packaging, and releasing.
