@@ -45,7 +45,7 @@ run_static_lint() {
     echo "bash -n OK (${#sh_files[@]} scripts)"
 
     echo "==> [gate: static-lint] Python script syntax & brand assets check"
-    python3 -m py_compile scripts/generate-brand-assets.py tools/wrappers/veda-fsdb-bridge
+    python3 -m py_compile scripts/generate-brand-assets.py scripts/extract-oss-cad-pack.py tools/wrappers/veda-fsdb-bridge
     python3 scripts/generate-brand-assets.py --check
 
     echo "==> [gate: static-lint] required governance & config presence"

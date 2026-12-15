@@ -269,8 +269,66 @@ test('bin/veda stages packs, resolves local tools, and passes sync --check and a
     const syncOut = execFileSync(vedaBin, ['sync', '--check'], { encoding: 'utf8' });
     assert.ok(syncOut.includes('submodules sync OK'));
 
-    const asmOut = execFileSync(vedaBin, ['assemble', '--dry-run'], { encoding: 'utf8' });
+    const asmOut = execFileSync(vedaBin, ['assemble', '--dry-run', '--package-mode', 'dual'], {
+      encoding: 'utf8',
+    });
     assert.ok(asmOut.includes('assemble dry-run OK'));
+    assert.ok(asmOut.includes('veda-0.1.0-tools-linux-'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('scripts/extract-oss-cad-pack.py surgically extracts formal/VHDL subset and omits unrelated FPGA tools', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'veda_osscad_test_'));
+  try {
+    const fakeSrc = path.join(tmpDir, 'oss-cad-suite');
+    const dst = path.join(tmpDir, 'out');
+    for (const rel of [
+      'bin',
+      'libexec',
+      'lib/ghdl',
+      'lib/python3.11',
+      'share/yosys/plugins',
+      'share/icebox',
+    ]) {
+      fs.mkdirSync(path.join(fakeSrc, rel), { recursive: true });
+    }
+    fs.writeFileSync(path.join(fakeSrc, 'environment'), 'export OSS_CAD=1\n');
+    fs.writeFileSync(path.join(fakeSrc, 'COPYING'), 'ISC / MIT / GPL-2.0 notices\n');
+    for (const name of ['yosys', 'sby', 'ghdl', 'surfer', 'nextpnr-ice40']) {
+      fs.writeFileSync(path.join(fakeSrc, 'bin', name), `#!/bin/sh\nexec ../libexec/${name} "$@"\n`, {
+        mode: 0o755,
+      });
+      fs.writeFileSync(path.join(fakeSrc, 'libexec', name), `#!/bin/sh\necho ${name}\n`, {
+        mode: 0o755,
+      });
+    }
+    fs.writeFileSync(path.join(fakeSrc, 'share/yosys/plugins/slang.so'), 'FAKE_SO');
+    fs.writeFileSync(path.join(fakeSrc, 'share/icebox/chipdb.txt'), 'HUGE_FPGA_DB');
+    fs.writeFileSync(path.join(fakeSrc, 'lib/ghdl/std_logic_1164.o'), 'IEEE');
+
+    const raw = execFileSync(
+      'python3',
+      [
+        path.join(REPO_ROOT, 'scripts', 'extract-oss-cad-pack.py'),
+        '--unpacked-dir',
+        fakeSrc,
+        '--dest',
+        dst,
+      ],
+      { encoding: 'utf8' },
+    );
+    const summary = JSON.parse(raw);
+    assert.equal(summary.has_slang_plugin, true);
+    assert.equal(summary.has_ghdl, true);
+    assert.equal(summary.has_surfer, true);
+    assert.ok(fs.existsSync(path.join(dst, 'bin', 'yosys')));
+    assert.ok(fs.existsSync(path.join(dst, 'bin', 'sby')));
+    assert.ok(fs.existsSync(path.join(dst, 'bin', 'ghdl')));
+    assert.ok(fs.existsSync(path.join(dst, 'lib', 'ghdl', 'std_logic_1164.o')));
+    assert.equal(fs.existsSync(path.join(dst, 'bin', 'nextpnr-ice40')), false);
+    assert.equal(fs.existsSync(path.join(dst, 'share', 'icebox')), false);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

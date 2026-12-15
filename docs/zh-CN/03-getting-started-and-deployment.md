@@ -32,37 +32,52 @@ bash scripts/gates.sh --job all
 
 ---
 
-## 3. 企业离线 / 隔离内网构建
+## 3. 联网一键构建与企业离线内网构建
+
+在联网的 Ubuntu 24.04/26.04 构建机上，两条命令即可自动拉取、构建、冒烟验证并产出双包便携发行版：
+
+```bash
+./bin/veda fetch-tools --download
+./bin/veda assemble --full
+# 或无头服务器版（不含 Electron）：
+./bin/veda assemble --full --headless
+# 也支持仅核心包或单包合体模式：
+./bin/veda assemble --full --package-mode core
+./bin/veda assemble --full --package-mode all-in-one
+```
 
 在无公网访问的研发内网中：
 1. 将两份经 SHA-256 锁定的上游离线归档放入 `/shared/eda-cache/`：
    - `electron-v33.4.11-linux-x64.zip`（`212d431c7c916292311c797cd91f84467c5abd6e6983cf24b162efff64cee8a9`）
    - `slang-v12.2.tar.gz`（`29c8dee801e489e10f84ebc8a65b641bbcee18614fd183223b35e85c2461b6ab`）
-2. 挂载本地格式化器、形式化求解器或 VHDL Worker（`verible-verilog-format`、`slang-format`、`yosys`、`sby`、`rIC3`、`btormc`、`bitwuzla`、`z3`、`vericore-vhdl-worker`、`slang.so`）：
+2. 挂载本地格式化器、形式化工具、`ghdl` 与 `surfer` 并离线装配：
    ```bash
    ./bin/veda fetch-tools --scope pack --offline-cache /shared/eda-cache
    ./bin/veda fetch-tools --scope pack --from-dir /shared/oss-cad-suite/bin
-   ```
-3. 在 Ubuntu 24.04 构建机上装配便携包（或加 `--headless` 构建无头服务器版）：
-   ```bash
-   ./bin/veda assemble --full
-   # 或无头服务器版（不含 Electron）：
-   ./bin/veda assemble --full --headless
+   ./bin/veda assemble --full --no-download
    ```
 
 ---
 
 ## 4. 部署到 CentOS 7.9 VNC 服务器与共享 NFS
 
-将 `dist/veda-0.1.0-linux-x86_64.tar.zst` 与 `SHA256SUMS-veda-0.1.0-linux-x86_64` 拷贝至目标 Linux 机器（免 root、免 FUSE）：
+将 `dist/veda-0.1.0-linux-x86_64.tar.zst`、`dist/veda-0.1.0-tools-linux-x86_64.tar.zst` 与 `dist/SHA256SUMS` 拷贝至目标 Linux 机器（免 root、免 FUSE）：
 
 ```bash
-sha256sum --check SHA256SUMS-veda-0.1.0-linux-x86_64
+sha256sum --check SHA256SUMS
 zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
+# 按需（推荐）：同目录覆盖解压独立外部增强工具扩展包
+zstd -dc veda-0.1.0-tools-linux-x86_64.tar.zst | tar -xf -
 cd veda-0.1.0-linux-x86_64
 
 # 自检私有 glibc 加载器、0 监听端口与 HostCleanEnv 净化环境
 ./veda --selfcheck
+
+# 校验内置 vericore-cli（68 条规则）及全部覆盖解压的增强工具
+./veda --doctor-tools
+
+# 直接经私有 glibc 运行时调用内置 CI-VeriCore 批量签核命令
+./veda vericore rule-list --format json
 
 # 打开 RTL / SoC 工程
 ./veda --workspace /proj/soc/vplatform.toml

@@ -32,37 +32,52 @@ If submodules were not cloned recursively:
 
 ---
 
-## 3. Offline / Air-Gapped Enterprise Build
+## 3. Online Turnkey Build & Air-Gapped Enterprise Build
+
+On a connected Ubuntu 24.04/26.04 build host, one command downloads, builds, smoke-tests, and packages **both** portable archives:
+
+```bash
+./bin/veda fetch-tools --download
+./bin/veda assemble --full
+# Or headless server Core + Tools archives (no Electron):
+./bin/veda assemble --full --headless
+# Or Core-only / All-in-One mode:
+./bin/veda assemble --full --package-mode core
+./bin/veda assemble --full --package-mode all-in-one
+```
 
 In air-gapped IC intranets with no public internet access:
 1. Pre-stage the two SHA-256-pinned upstream archives into `/shared/eda-cache/`:
    - `electron-v33.4.11-linux-x64.zip` (`212d431c7c916292311c797cd91f84467c5abd6e6983cf24b162efff64cee8a9`)
    - `slang-v12.2.tar.gz` (`29c8dee801e489e10f84ebc8a65b641bbcee18614fd183223b35e85c2461b6ab`)
-2. Stage optional formatter / formal / VHDL binaries (`verible-verilog-format`, `slang-format`, `yosys`, `sby`, `rIC3`, `btormc`, `bitwuzla`, `z3`, `vericore-vhdl-worker`, `slang.so`):
+2. Stage prebuilt enhancement binaries (`verible-verilog-format`, `slang`, `yosys`, `sby`, `rIC3`, `btormc`, `bitwuzla`, `z3`, `slang.so`, `ghdl`, `surfer`):
    ```bash
    ./bin/veda fetch-tools --scope pack --offline-cache /shared/eda-cache
    ./bin/veda fetch-tools --scope pack --from-dir /shared/oss-cad-suite/bin
-   ```
-3. Assemble the relocatable archive on an Ubuntu 24.04 build host (or `--headless` for compute-farm server mode):
-   ```bash
-   ./bin/veda assemble --full
-   # Or headless server archive (no Electron):
-   ./bin/veda assemble --full --headless
+   ./bin/veda assemble --full --no-download
    ```
 
 ---
 
 ## 4. Deploying on CentOS 7.9 VNC Servers & Shared NFS
 
-Copy `dist/veda-0.1.0-linux-x86_64.tar.zst` and `SHA256SUMS-veda-0.1.0-linux-x86_64` to the target Linux machine (no root, no FUSE required):
+Copy `dist/veda-0.1.0-linux-x86_64.tar.zst`, `dist/veda-0.1.0-tools-linux-x86_64.tar.zst`, and `dist/SHA256SUMS` to the target Linux machine (no root, no FUSE required):
 
 ```bash
-sha256sum --check SHA256SUMS-veda-0.1.0-linux-x86_64
+sha256sum --check SHA256SUMS
 zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
+# Optional (recommended): overlay the Enhancement Tools Pack into the same folder
+zstd -dc veda-0.1.0-tools-linux-x86_64.tar.zst | tar -xf -
 cd veda-0.1.0-linux-x86_64
 
 # Self-check private glibc loader, zero TCP ports, and HostCleanEnv scrubbing
 ./veda --selfcheck
+
+# Verify bundled vericore-cli (68 rules) and all overlaid enhancement tools
+./veda --doctor-tools
+
+# Run batch CI-VeriCore CLI through the bundled private glibc runtime
+./veda vericore rule-list --format json
 
 # Open an RTL / SoC workspace
 ./veda --workspace /proj/soc/vplatform.toml

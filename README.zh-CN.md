@@ -152,7 +152,7 @@ flowchart TB
 | 序号 | 工具名称 | 可执行文件 / 工件 | 调用方 | 解锁的增强能力 | 运行环境 | 环境变量 / 挂载目录 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | **Electron 运行时** | `electron`（`v33.4.11`） | VPlatform | 零端口便携 Linux 桌面图形壳 | `PlatformBundledEnv` | `tools/packs/electron` · `VPLATFORM_ELECTRON_BIN` |
-| 2 | **libslang 前端** | `slang`（`v12.2`） | CI-VeriCore | SHA-256 锁定离线 SV2023 编译器源码缓存 | `PlatformBundledEnv` | `tools/packs/slang` · `VERICORE_SLANG_TARBALL` |
+| 2 | **libslang 前端** | `slang`（`v12.2`） | CI-VeriCore | SHA-256 锁定离线 SV2023 编译器源码缓存与独立 `slang` CLI | `PlatformBundledEnv` | `tools/packs/slang` 与 `tools/packs/permissive/bin` · `VERICORE_SLANG_TARBALL` |
 | 3 | **Verible 格式化器** | `verible-verilog-format` | CI-VeriCore | LSP 与 VEdit 管道安全 SV/Verilog 自动排版 | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMATTER` |
 | 4 | **Slang 格式化器** | `slang-format` | CI-VeriCore | 备选 IEEE 1800-2023 SystemVerilog 格式化器 | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMATTER` |
 | 5 | **Yosys & SMT-BMC** | `yosys`, `yosys-smtbmc` | CI-VeriCore | RTL 综合至 BTOR2/SMT2 驱动 Tier-3 Auto-Formal | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_YOSYS` |
@@ -165,7 +165,7 @@ flowchart TB
 | 12 | **外部 VHDL Worker** | `vericore-vhdl-worker`, `rust_hdl_worker` | CI-VeriCore | 在内置 VHDL-2008 解析器之外补充外部 JSON 分析 | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_VHDL_WORKER` |
 | 13 | **SVN & OpenSSH** | `svn`, `ssh` | VPlatform | 可视化 SVN Diff / 三方合并及零端口 `--stdio-mux` 远程连接 | `HostCleanEnv` | 宿主 `PATH` |
 | 14 | **Surfer WCP** | `surfer` | VPlatform | 与工作台游标/层次同步的外部 WCP 波形查看器 | `HostCleanEnv` | `tools/packs/surfer/bin` · `VEDA_SURFER_BIN` |
-| 15 | **GHDL & 宿主 Git** | `ghdl`, `git` | CI-VeriCore / VPlatform | 可选 `ghdl -a` VHDL 语义检查与宿主 Git 版本控制 | `HostCleanEnv` | `~/.veda/local-tools/bin` · `VERICORE_GHDL` / 宿主 `PATH` |
+| 15 | **GHDL & 宿主 Git** | `ghdl`, `git` | CI-VeriCore / VPlatform | `ghdl -a` VHDL-2008 语义检查（已内置于工具扩展包）与宿主 Git 版本控制 | `HostCleanEnv` | `tools/packs/ghdl/bin` · `VERICORE_GHDL` / 宿主 `PATH` |
 | 16 | **宿主商业 EDA** | `fsdb2vcd`, `verdi`, `spyglass`, `vcs`, `xrun`, `bsub` | VPlatform / CI-VeriCore | 经 `veda-fsdb-bridge` 打开 `.fsdb`、SpyGlass `baseline-diff` 与纯净终端运行 | `HostCleanEnv` | `tools/wrappers/veda-fsdb-bridge` · `VERDI_HOME` / `PATH` |
 
 > 所有可选外部工具缺失时均平稳降级、绝不报错刷屏——核心 RTL 编码、68 条 Lint、层次树、Graph-RCA、Waiver、原理图、内置 `wellen`（VCD/FST/GHW）波形与内置 VHDL-2008 解析开箱即可使用。
@@ -174,18 +174,30 @@ flowchart TB
 
 ## 快速开始
 
-### 方式一：运行预构建便携包（Linux x86_64 · CentOS 7.9+ / Ubuntu / Rocky）
+### 方式一：运行预构建双包便携发行版（Linux x86_64 · CentOS 7.9+ / Ubuntu / Rocky）
+
+VEDA 默认采用双包输出，由统一 `SHA256SUMS` 校验：
+- **轻量核心便携包（`veda-0.1.0-linux-x86_64.tar.zst`）**：内置 `VPlatform` 工作台 + Electron 桌面壳 + CentOS 7.9+ 私有 `glibc` 运行时 + `CI-VeriCore`（静态编译 `libslang v12.2`，68 条 Lint 规则）+ `veda-fsdb-bridge`。
+- **独立外部增强工具扩展包（`veda-0.1.0-tools-linux-x86_64.tar.zst`）**：同目录直接解压覆盖进 `veda-0.1.0-linux-x86_64/` 即刻启用全套开源增强工具（`verible-verilog-format`、`slang` CLI、`yosys` + `yosys-slang` `slang.so` + `yosys-smtbmc`、`sby`、`rIC3`、`btormc`、`bitwuzla`、`z3`、`ghdl` VHDL-2008、`surfer`），零手工配置。
 
 ```bash
-sha256sum --check SHA256SUMS-veda-0.1.0-linux-x86_64
-zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
-cd veda-0.1.0-linux-x86_64
+sha256sum --check SHA256SUMS
 
+# 1. 解压轻量核心便携包
+zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
+
+# 2. 按需（推荐）：同目录覆盖解压外部增强工具扩展包，全量工具即刻生效
+zstd -dc veda-0.1.0-tools-linux-x86_64.tar.zst | tar -xf -
+
+cd veda-0.1.0-linux-x86_64
 ./veda --selfcheck
+./veda --doctor-tools
 ./veda --workspace /path/to/rtl-project/vplatform.toml
+# 也可直接经私有 glibc 运行时调用内置 CI-VeriCore 批量签核命令：
+./veda vericore rule-list --format json
 ```
 
-### 方式二：从源码拉取并装配完整便携包
+### 方式二：从源码一键拉取工具并装配双包便携发行版
 
 ```bash
 # 1. 克隆仓库及锁定 dev 子模块（VPlatform + CI-VeriCore）
@@ -196,12 +208,10 @@ cd VEDA
 ./bin/veda sync --check
 ./bin/veda doctor
 
-# 3. 可选：挂载本地格式化器 / 形式化工具或离线缓存包
-./bin/veda fetch-tools --scope pack --from-dir /opt/eda/oss-cad-suite/bin
-./bin/veda fetch-tools --scope pack --offline-cache /opt/eda/offline-cache
+# 3. 自动下载/构建并冒烟验证全部开源增强工具（含 GHDL 与 Surfer）
+./bin/veda fetch-tools --download
 
-# 4. 导出已挂载工具环境变量，或一键构建完整便携包
-eval "$(./bin/veda env)"
+# 4. 在 dist/ 生成轻量核心包 + 增强工具扩展包双包归档与 SHA256SUMS
 ./bin/veda assemble --full
 ```
 
@@ -247,8 +257,8 @@ lib_names = ["stdcells.v", "sram.sv"]
 | `./bin/veda doctor [--json]` | 检查 `VPlatform`、`CI-VeriCore` 子模块、`vericore-cli`、`veda-fsdb-bridge` 及全部 16 项工具状态 |
 | `./bin/veda sync [--check]` | 核验或同步 `VPlatform` 与 `CI-VeriCore` 子模块至锁定版本 |
 | `eval "$(./bin/veda env)"` | 输出 `VPLATFORM_VERICORE_BIN`、`VERICORE_*_DIR`、`VEDA_FSDB_BRIDGE_BIN` 等环境变量 |
-| `./bin/veda fetch-tools [参数]` | 挂载本地增强工具或离线缓存包（`--scope pack\|engine\|local-vhdl`、`--from-dir`、`--offline-cache`） |
-| `./bin/veda assemble [--dry-run\|--full\|--headless]` | 构建并打包面向 CentOS 7.9+ 的便携 VEDA 发行包、`./veda` 启动器与 `SHA256SUMS` |
+| `./bin/veda fetch-tools [参数]` | 自动下载构建全套开源增强工具（`--download`）或挂载本地离线缓存（`--scope`、`--from-dir`、`--offline-cache`） |
+| `./bin/veda assemble [--dry-run\|--full\|--package-mode dual\|core\|all-in-one\|--headless]` | 构建面向 CentOS 7.9+ 的轻量核心包 + 独立增强工具扩展包双包归档、`./veda` 启动器与 `SHA256SUMS` |
 | `./bin/veda launch [参数...]` | 自动接线环境并启动已构建的 VEDA 工作台 |
 | `./bin/veda gates [--job <名称>]` | 运行本地校验门禁套件（`scripts/gates.sh`） |
 

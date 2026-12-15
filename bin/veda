@@ -16,8 +16,8 @@ Usage:
   veda doctor [--json]               Inspect VPlatform, CI-VeriCore, and 16 enhancement tools
   veda sync [--check]                Verify (or update) pinned VPlatform & CI-VeriCore submodules
   veda env                           Print shell 'export' statements wiring mounted tool paths
-  veda fetch-tools [options]         Stage offline tool packs / caches (--scope pack|engine|local-vhdl)
-  veda assemble [options]            Build portable VEDA bundle (--dry-run | --full | --headless)
+  veda fetch-tools [options]         Fetch/stage tools (--download | --scope pack|engine|local-vhdl)
+  veda assemble [options]            Build portable VEDA dual-pack (--dry-run | --full | --headless)
   veda launch [args...]              Launch assembled VEDA workbench with wired environment
   veda gates [--job <name>]          Run local verification gate suite
   veda --version | --help            Show version or usage

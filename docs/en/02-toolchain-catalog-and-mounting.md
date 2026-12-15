@@ -23,8 +23,10 @@ In a source checkout, run `eval "$(./bin/veda env)"` to auto-export `VPLATFORM_V
 | `electron-runtime` | `v33.4.11` (`212d431c...cee8a9`) | `tools/packs/electron/` | `VPLATFORM_ELECTRON_BIN`, `VPLATFORM_ELECTRON_DIR` | `components/VPlatform/packaging/runtime/stage-electron.sh` |
 | `libslang-source` | `v12.2` (`29c8dee8...61b6ab`) | `tools/packs/slang/` | `VERICORE_SLANG_PREFIX`, `VERICORE_SLANG_TARBALL`, `VERICORE_SLANG_CACHE_DIR` | `components/CI-VeriCore/scripts/fetch-slang.sh` |
 
-Verify SHA-256 and stage offline:
+Auto-fetch and verify all open-source enhancement tools (Electron, `libslang` + `slang` CLI, Verible, OSS CAD Suite formal/synthesis/`ghdl`/`surfer` subset, and `rIC3`), or stage offline caches:
 ```bash
+./bin/veda fetch-tools --download
+# Air-gapped offline staging:
 ./bin/veda fetch-tools --scope pack --offline-cache /path/to/offline-cache
 ```
 
@@ -53,8 +55,10 @@ Verify SHA-256 and stage offline:
 | `bitwuzla` | `bitwuzla` | Bit-vector & array SMT solver | `VERICORE_FORMAL_SOLVER`, `VERICORE_FORMAL_SOLVER_DIR` |
 | `z3` | `z3` | General SMT2 theorem prover | `VERICORE_FORMAL_SOLVER`, `VERICORE_FORMAL_SOLVER_DIR` |
 
-Stage from a local OSS CAD Suite or custom solver folder:
+Auto-fetch & extract the formal/VHDL subset via `--download`, or stage from a local directory:
 ```bash
+./bin/veda fetch-tools --download
+# Or offline from a local binary directory:
 ./bin/veda fetch-tools --scope pack --from-dir /opt/oss-cad-suite/bin
 ```
 
@@ -64,7 +68,7 @@ Stage from a local OSS CAD Suite or custom solver folder:
 
 `CI-VeriCore`'s built-in pure-Rust VHDL-2008 parser is always enabled. Optional deeper checks can be added via:
 - **`vericore-vhdl-worker`** (`vericore-vhdl-worker` / `rust_hdl_worker`): External JSON worker mounted in `tools/packs/permissive/bin/` (`VERICORE_VHDL_WORKER`).
-- **`ghdl`**: Optional `ghdl -a` semantic analyzer discovered from host `PATH`, `VERICORE_GHDL`, or `~/.veda/local-tools/bin`:
+- **`ghdl`**: Bundled directly inside the Enhancement Tools Overlay Pack (`tools/packs/ghdl/bin/ghdl` with precompiled IEEE VHDL-93/08 libraries in `tools/packs/oss-cad/lib/ghdl`) via `./bin/veda fetch-tools --download`, and also overridable via `VERICORE_GHDL`, `~/.veda/local-tools/bin`, or host `PATH`:
   ```bash
   ./bin/veda fetch-tools --scope local-vhdl --from-dir /opt/ghdl/bin
   ```

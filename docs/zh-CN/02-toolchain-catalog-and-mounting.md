@@ -23,8 +23,10 @@
 | `electron-runtime` | `v33.4.11`（`212d431c...cee8a9`） | `tools/packs/electron/` | `VPLATFORM_ELECTRON_BIN`、`VPLATFORM_ELECTRON_DIR` | `components/VPlatform/packaging/runtime/stage-electron.sh` |
 | `libslang-source` | `v12.2`（`29c8dee8...61b6ab`） | `tools/packs/slang/` | `VERICORE_SLANG_PREFIX`、`VERICORE_SLANG_TARBALL`、`VERICORE_SLANG_CACHE_DIR` | `components/CI-VeriCore/scripts/fetch-slang.sh` |
 
-离线校验 SHA-256 并挂载：
+联网自动拉取、构建并校验全套开源增强工具（Electron、`libslang` + `slang` CLI、Verible、OSS CAD Suite 形式化/综合/`ghdl`/`surfer` 精简闭包及 `rIC3`），或离线校验挂载：
 ```bash
+./bin/veda fetch-tools --download
+# 离线内网校验并挂载：
 ./bin/veda fetch-tools --scope pack --offline-cache /path/to/offline-cache
 ```
 
@@ -53,8 +55,10 @@
 | `bitwuzla` | `bitwuzla` | 位向量与数组 SMT 求解器 | `VERICORE_FORMAL_SOLVER`、`VERICORE_FORMAL_SOLVER_DIR` |
 | `z3` | `z3` | 通用 SMT2 定理证明器 | `VERICORE_FORMAL_SOLVER`、`VERICORE_FORMAL_SOLVER_DIR` |
 
-从本地 OSS CAD Suite 或自建工具目录一键挂载：
+联网一键提取并验证，或从本地目录挂载：
 ```bash
+./bin/veda fetch-tools --download
+# 或离线从本地目录挂载：
 ./bin/veda fetch-tools --scope pack --from-dir /opt/oss-cad-suite/bin
 ```
 
@@ -64,7 +68,7 @@
 
 `CI-VeriCore` 默认始终启用内置纯 Rust VHDL-2008 解析器，并可选挂接以下增强检查：
 - **`vericore-vhdl-worker`**（`vericore-vhdl-worker` / `rust_hdl_worker`）：外部 JSON Worker，放于 `tools/packs/permissive/bin/`（`VERICORE_VHDL_WORKER`）。
-- **`ghdl`**：可选 `ghdl -a` 语义检查器，支持从宿主 `PATH`、`VERICORE_GHDL` 或 `~/.veda/local-tools/bin` 发现：
+- **`ghdl`**：通过 `./bin/veda fetch-tools --download` 已直接打入独立外部增强工具扩展包（`tools/packs/ghdl/bin/ghdl`，内含 `tools/packs/oss-cad/lib/ghdl` 预编译 IEEE VHDL-93/08 标准库），同时也支持通过 `VERICORE_GHDL`、`~/.veda/local-tools/bin` 或宿主 `PATH` 覆盖：
   ```bash
   ./bin/veda fetch-tools --scope local-vhdl --from-dir /opt/ghdl/bin
   ```
