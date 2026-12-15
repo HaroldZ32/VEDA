@@ -2,6 +2,10 @@ name: Release
 
 # Triggered on annotated SemVer tags (`v*`) on `main`, or manual `workflow_dispatch`
 # (`dry_run: true` for pre-tag rehearsal on `release/v<ver>` branches).
+# Runs all VEDA gates fail-closed, assembles reproducible CentOS 7.9+ native `.tar.gz`
+# dual-package portable archives (Core + Enhancement Tools Overlay) + `SHA256SUMS`,
+# executes clean-room two-stage unpack & smoke verification, and publishes the
+# GitHub Release with attached artifacts.
 
 on:
   push:
@@ -10,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Verify gates and dry-run assembly without publishing a GitHub Release"
+        description: "Verify gates and dry-run assembly without building or publishing a GitHub Release"
         required: false
         default: true
         type: boolean
@@ -27,9 +31,12 @@ concurrency:
   group: "release-${{ github.ref }}"
   cancel-in-progress: false
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   release:
-    name: Gate, Assemble & Verify VEDA Portable Suite
+    name: Gate, Assemble, Verify & Publish VEDA Portable Suite
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -39,25 +46,27 @@ jobs:
           fetch-depth: 0
           submodules: true
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: "24"
 
-      - name: Install Python Pillow & packaging tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends zstd cmake ninja-build mold
-          python3 -m pip install --quiet pillow
-
-      - name: Verify SemVer tag matches package.json & manifests/versions.env
+      - name: Verify SemVer tag matches package.json, versions.env & components.toml
         shell: bash
+        env:
+          INPUT_HEADLESS: ${{ inputs.headless }}
         run: |
           set -euo pipefail
           source manifests/versions.env
           pkg_ver="$(node -e "import fs from 'node:fs'; console.log(JSON.parse(fs.readFileSync('./package.json','utf8')).version)")"
-          if [[ "${VEDA_VERSION}" != "${pkg_ver}" ]]; then
-            echo "error: version mismatch between manifests/versions.env (${VEDA_VERSION}) and package.json (${pkg_ver})" >&2
+          toml_ver="$(node -e "import { parseTomlFile } from './scripts/lib/toml-lite.mjs'; console.log(parseTomlFile('./manifests/components.toml').suite.version)")"
+          if [[ "${VEDA_VERSION}" != "${pkg_ver}" || "${VEDA_VERSION}" != "${toml_ver}" ]]; then
+            echo "error: version mismatch across manifests/versions.env (${VEDA_VERSION}), package.json (${pkg_ver}), components.toml (${toml_ver})" >&2
             exit 1
           fi
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
@@ -67,10 +76,130 @@ jobs:
               exit 1
             fi
           fi
+          suffix=""
+          if [[ "${INPUT_HEADLESS}" == "true" ]]; then
+            suffix="-headless"
+          fi
+          echo "RELEASE_VERSION=${VEDA_VERSION}" >> "$GITHUB_ENV"
+          echo "VPLATFORM_EXPECTED_VERSION=${VPLATFORM_VERSION}" >> "$GITHUB_ENV"
+          echo "RELEASE_SUFFIX=${suffix}" >> "$GITHUB_ENV"
+
+      - name: Install build, packaging & Electron runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils clang libclang-dev cmake ninja-build mold zstd pigz unzip xz-utils \
+            xvfb xauth fonts-dejavu-core fonts-noto-cjk gsettings-desktop-schemas \
+            libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxshmfence1 libxss1 libxtst6 libxcb-xkb1
+          python3 -m pip install --quiet pillow
+
+      - name: Install pinned Rust toolchain
+        if: ${{ inputs.dry_run != true }}
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.0
 
       - name: Run all VEDA gates
         run: bash scripts/gates.sh --job all
 
       - name: Run assembly dry-run rehearsal
         if: ${{ inputs.dry_run == true }}
-        run: bash scripts/assemble-veda.sh --dry-run
+        env:
+          INPUT_HEADLESS: ${{ inputs.headless }}
+        run: |
+          set -euo pipefail
+          args=(--dry-run --package-mode dual)
+          if [[ "${INPUT_HEADLESS}" == "true" ]]; then
+            args+=(--headless)
+          fi
+          bash scripts/assemble-veda.sh "${args[@]}"
+
+      - name: Assemble full VEDA dual-package portable suite
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
+          INPUT_HEADLESS: ${{ inputs.headless }}
+        run: |
+          set -euo pipefail
+          args=(--full --package-mode dual)
+          if [[ "${INPUT_HEADLESS}" == "true" ]]; then
+            args+=(--headless)
+          fi
+          bash scripts/assemble-veda.sh "${args[@]}"
+
+      - name: Verify SHA256SUMS and smoke-test unpacked Core & Tools Overlay archives
+        if: ${{ inputs.dry_run != true }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"
+          core_tgz="veda-${RELEASE_VERSION}${RELEASE_SUFFIX}-linux-${arch}.tar.gz"
+          tools_tgz="veda-${RELEASE_VERSION}${RELEASE_SUFFIX}-tools-linux-${arch}.tar.gz"
+          sum_file="SHA256SUMS${RELEASE_SUFFIX}"
+          bundle_dir="veda-${RELEASE_VERSION}${RELEASE_SUFFIX}-linux-${arch}"
+
+          ( cd dist && sha256sum -c "${sum_file}" )
+
+          verify_root="$(mktemp -d /tmp/veda_release_verify_XXXXXX)"
+          trap 'rm -rf "${verify_root}"' EXIT
+          mkdir -p "${verify_root}/home"
+
+          echo "==> [Stage 1/2] Clean-room Core Portable Bundle verification (${core_tgz})"
+          tar -xzf "dist/${core_tgz}" -C "${verify_root}"
+          ver_out="$(env -i HOME="${verify_root}/home" PATH="/usr/bin:/bin" \
+            "${verify_root}/${bundle_dir}/veda" --version)"
+          echo "${ver_out}"
+          [[ "${ver_out}" == "VEDA ${RELEASE_VERSION} "* ]]
+
+          sc_out="$(env -i HOME="${verify_root}/home" PATH="/usr/bin:/bin" \
+            "${verify_root}/${bundle_dir}/veda" --selfcheck)"
+          echo "${sc_out}"
+          [[ "${sc_out}" == *"ok=1"* ]]
+          [[ "${sc_out}" == *"version=${VPLATFORM_EXPECTED_VERSION}"* ]]
+          [[ "${sc_out}" == *"tcp_listeners=0"* ]]
+          [[ "${sc_out}" == *"plugins_active=1"* ]]
+          [[ "${sc_out}" == *"plugins_skipped=0"* ]]
+
+          env -i HOME="${verify_root}/home" PATH="/usr/bin:/bin" \
+            "${verify_root}/${bundle_dir}/veda" --doctor-tools
+
+          echo "==> [Stage 2/2] Clean-room Enhancement Tools Overlay verification (${tools_tgz})"
+          tar -xzf "dist/${tools_tgz}" -C "${verify_root}"
+          env -i HOME="${verify_root}/home" PATH="/usr/bin:/bin" \
+            "${verify_root}/${bundle_dir}/veda" --doctor-tools --require-tools
+
+      - name: Upload release verification manifests & checksums
+        if: ${{ inputs.dry_run != true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: "veda-release-metadata-${{ env.RELEASE_VERSION }}${{ env.RELEASE_SUFFIX }}"
+          path: |
+            dist/SHA256SUMS*
+            dist/veda-*/veda-manifest.txt
+            dist/veda-*/veda-tools-manifest.txt
+          if-no-files-found: error
+
+      - name: Upload built archives for non-publishing runs
+        if: ${{ inputs.dry_run != true && (github.ref_type != 'tag' || inputs.headless == true) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: "veda-portable-${{ env.RELEASE_VERSION }}${{ env.RELEASE_SUFFIX }}-linux-x86_64"
+          path: |
+            dist/veda-${{ env.RELEASE_VERSION }}${{ env.RELEASE_SUFFIX }}-linux-x86_64.tar.gz
+            dist/veda-${{ env.RELEASE_VERSION }}${{ env.RELEASE_SUFFIX }}-tools-linux-x86_64.tar.gz
+            dist/SHA256SUMS${{ env.RELEASE_SUFFIX }}
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: ${{ github.ref_type == 'tag' && inputs.dry_run != true && inputs.headless != true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "VEDA ${{ github.ref_name }}"
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            dist/veda-${{ env.RELEASE_VERSION }}-linux-x86_64.tar.gz
+            dist/veda-${{ env.RELEASE_VERSION }}-tools-linux-x86_64.tar.gz
+            dist/SHA256SUMS
+          fail_on_unmatched_files: true
+          generate_release_notes: true

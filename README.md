@@ -17,8 +17,8 @@
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-38BDF8?style=flat-square" alt="License: MIT"/></a>
-  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-dev%40b52c942_(v0.1.0)-0284C7?style=flat-square" alt="VPlatform dev"/></a>
-  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/CI--VeriCore-dev%405162946_(v0.1.1)-059669?style=flat-square" alt="CI-VeriCore dev"/></a>
+  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-v0.1.1_(fe6afa7)-0284C7?style=flat-square" alt="VPlatform v0.1.1"/></a>
+  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/CI--VeriCore-v0.1.2_(e66e3d1)-059669?style=flat-square" alt="CI-VeriCore v0.1.2"/></a>
   <a href="./docs/en/01-capabilities-and-workflows.md"><img src="https://img.shields.io/badge/RTL_Analysis-68_Rules_%2B_Auto--Formal-F59E0B?style=flat-square" alt="68 Rules + Auto-Formal"/></a>
   <a href="./docs/en/00-architecture-overview.md"><img src="https://img.shields.io/badge/IPC-Zero_TCP_Ports-8B5CF6?style=flat-square" alt="Zero-Port IPC"/></a>
   <a href="./docs/en/03-getting-started-and-deployment.md"><img src="https://img.shields.io/badge/Linux-CentOS_7.9%2B_x86__64-475569?style=flat-square" alt="Linux x86_64"/></a>
@@ -63,11 +63,11 @@
 ### 1. Hardware-Native `VEdit` Editor (Monaco + Signal Tracing + Multi-Encoding)
 - **Offline Monaco + TextMate/Oniguruma HDL Highlighting**: Built-in Verilog & SystemVerilog grammars work offline out of the box, with conditional-compilation (`ifdef`/`ifndef`) inactive-code dimming driven by active project macros.
 - **1-Click Signal Driver & Load Tracing**: Press `Alt+Shift+D` / `Alt+Shift+L` (or right-click any identifier) to trace direct signal drivers and loads across instantiated hierarchies (expanding up to 64 instances automatically).
-- **Industrial Editing Ergonomics**: Rectangular column selection (`Shift+Alt+Drag`), multi-line cursors (`Shift+Alt+I`), in-buffer find/replace with full preview, customizable keyboard shortcuts, two-file side-by-side visual `Compare With...`, module-following `Problems` panel (`Ctrl+Shift+M`), exact CJK UTF-8/UTF-16 dual coordinates, and lossless multi-encoding (`Reopen as` / `Save as`) protection.
+- **Industrial Editing Ergonomics**: Split-pane editing, centralized plugin & `VEdit` preferences, rectangular column selection (`Shift+Alt+Drag`), multi-line cursors (`Shift+Alt+I`), in-buffer find/replace with full preview, customizable keyboard shortcuts, two-file side-by-side visual `Compare With...`, module-following `Problems` panel (`Ctrl+Shift+M`), exact CJK UTF-8/UTF-16 dual coordinates, and lossless multi-encoding (`Reopen as` / `Save as`) protection with external modification conflict detection.
 
 ### 2. Sub-Second Incremental RTL Lint & Native LSP 3.17 (`CI-VeriCore`)
 - **Hybrid Rust + C++20 `libslang` v12.2 Core**: Full IEEE 1800-2023 SystemVerilog/Verilog elaboration combined with a built-in pure-Rust VHDL-2008 parser and **68 built-in L1–L4 rules** (style, bit-width, latches, multi-driver, cross-hierarchy combinational loops, clock/reset domains, FSM deadlocks, and bounds checks).
-- **4-Tier Incremental Engine**: Tier 0 single-file checks, Tier 1 intra-module edit reuse, Tier 2 DAG interface propagation, and Tier 3 asynchronous formal jobs keep IDE feedback responsive on thousand-file SoC trees.
+- **4-Tier Incremental Engine & Configurable Rule Profiles**: Tier 0 single-file checks, Tier 1 intra-module edit reuse, Tier 2 DAG interface propagation, and Tier 3 asynchronous formal jobs, plus configurable RTL rule profiles (`LINT_RTL`, `LINT_RTL_ENHANCED`, `LINT_FUNCTIONAL_RTL`) and background workspace analysis jobs keep IDE feedback responsive on thousand-file SoC trees.
 - **Real-World SoC & SpyGlass Filelist Compatibility**:
   - Shares `.f` / `-F` filelists directly with commercial flows: binary, encrypted, or opaque IP sources gracefully emit `VC-L1-SOURCE-SKIPPED` so the rest of the chip continues elaborating, and **automatically recover full parent elaboration** the moment a cleartext stub is saved over that path.
   - Precompiles foundry Liberty `.lib` files into binary `.libdb` caches, parses SGDC / SDC clock/reset/constant/blackbox constraints, exports hierarchical `.vcilm` subsystem abstracts (preserving transitive feedthrough matrices and promoting Block waivers to Top), and compares findings against SpyGlass `moresimple.rpt`, SARIF, or CSV via `vericore-cli baseline-diff`.
@@ -82,7 +82,7 @@
 - **High-Speed `wellen` Waveform Engine + Three-Pane Back-Annotation**: Built-in pure-Rust `wellen` indexes GB-class VCD/FST/GHW dumps in under a second and streams `< 32 KB` viewport LOD binary frames over zero-port pipes. Dragging the waveform cursor **synchronously back-annotates live `0/1/X/Z` values onto both RTL source (`VEdit`) and schematic cones (`Schematic`)**; also supports external **Surfer WCP** sync and **`.fsdb`** traces via the included `veda-fsdb-bridge`.
 
 ### 5. Built-In Git + Visual 3-Way SVN Merge & Linear-Time RE2 Search
-- **Industrial Git & Subversion (`VCS`)**: Async read/write-gated Git and SVN with historical revision comparison, alignment-slash visual diff, chunk-by-chunk copy/edit, and **3-column visual SVN conflict merging** (`Remote | Result | Local`, `From base`, `L+R` / `R+L`, `Keep edit`, `Save result`, `Mark resolved`) — with automatic patch-view fallback.
+- **Industrial Git & Subversion (`VCS`)**: Async read/write-gated Git and SVN with selective commits, revision history inspection, historical diff comparison, alignment-slash visual diff, chunk-by-chunk copy/edit, and **3-column visual SVN conflict merging** (`Remote | Result | Local`, `From base`, `L+R` / `R+L`, `Keep edit`, `Save result`, `Mark resolved`) — with automatic patch-view fallback.
 - **Multi-Target Workspace & RE2 Search**: Manage `lint`, `sim`, and custom targets with shared/per-target filelists, `$VAR` expansion, and library search paths in `vplatform.toml`; run linear-time RE2 project-wide search and validated atomic replacement.
 
 ### 6. Zero-Port Enterprise Linux Runtime (`CentOS 7.9+` Without Root or FUSE)
@@ -271,8 +271,8 @@ VEDA/
 ├── assets/logo/                 # VEDA SVG, PNG, and ICO brand icons
 ├── bin/veda                     # Turnkey suite CLI entrypoint
 ├── components/
-│   ├── VPlatform/               # Git submodule: VPlatform dev (v0.1.0)
-│   └── CI-VeriCore/             # Git submodule: CI-VeriCore dev (v0.1.1)
+│   ├── VPlatform/               # Git submodule: VPlatform v0.1.1 (fe6afa7)
+│   └── CI-VeriCore/             # Git submodule: CI-VeriCore v0.1.2 (e66e3d1)
 ├── configs/
 │   ├── veda.example.toml        # Example multi-target workspace configuration
 │   └── profiles/                # Workbench profiles (rtl-dev, lint-signoff, sim-debug, headless-host)

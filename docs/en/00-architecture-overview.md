@@ -8,8 +8,8 @@
 ## 1. Suite Architecture
 
 **VEDA** packages two tightly complementary core engines together with pre-wired external enhancement tool support into a single ready-to-run EDA suite:
-1. **[`VPlatform`](../../components/VPlatform)** (`dev` @ `b52c9422ed26`, `v0.1.0`) — the `Cordis` + `Dockview` micro-kernel workbench (Monaco `VEdit`, `ChipInsight`, `Schematic`, `Waveform`, Git/SVN 3-way merge, RE2 `Search`, `xterm.js` `Terminal`, `AI Fixer`, `FIM`), zero-port `vplatform-host` Rust supervisor, and FUSE-free portable high-version Linux private runtime.
-2. **[`CI-VeriCore`](../../components/CI-VeriCore)** (`dev` @ `5162946ec36b`, `v0.1.1`) — the Rust + C++20 `libslang` v12.2 incremental RTL Lint (68 rules), native LSP 3.17, hierarchy, Graph-RCA, `.vcw.toml` waiver, `.libdb`, `.vcilm`, VHDL-2008, and Tier-3 Auto-Formal engine (`vericore-cli` / `vericore-daemon`).
+1. **[`VPlatform`](../../components/VPlatform)** (`v0.1.1` @ `fe6afa7b9cdb`) — the `Cordis` + `Dockview` micro-kernel workbench (Monaco `VEdit`, `ChipInsight`, `Schematic`, `Waveform`, Git/SVN 3-way merge, RE2 `Search`, `xterm.js` `Terminal`, `AI Fixer`, `FIM`), zero-port `vplatform-host` Rust supervisor, and FUSE-free portable high-version Linux private runtime.
+2. **[`CI-VeriCore`](../../components/CI-VeriCore)** (`v0.1.2` @ `e66e3d179bbf`) — the Rust + C++20 `libslang` v12.2 incremental RTL Lint (68 rules), native LSP 3.17, hierarchy, Graph-RCA, `.vcw.toml` waiver, `.libdb`, `.vcilm`, VHDL-2008, and Tier-3 Auto-Formal engine (`vericore-cli` / `vericore-daemon`).
 
 Keeping UI rendering (`Cordis` + `Dockview` TypeScript) decoupled from heavy data computation (Rust `vplatform-host` + `CI-VeriCore` daemon + `wellen` waveform engine) prevents V8 heap exhaustion on million-instance SoCs and GB-scale waveforms.
 

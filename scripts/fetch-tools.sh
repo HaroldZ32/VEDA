@@ -223,11 +223,15 @@ resolve_github_asset_url() {
     local repo="$1"
     local pattern="$2"
     python3 - "${repo}" "${pattern}" <<'PY'
-import json, re, sys, urllib.request
+import json, os, re, sys, urllib.request
 repo, pat = sys.argv[1], sys.argv[2]
+headers = {"User-Agent": "VEDA-Toolchain-Fetcher/0.1.0", "Accept": "application/vnd.github+json"}
+token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+if token:
+    headers["Authorization"] = f"Bearer {token}"
 req = urllib.request.Request(
     f"https://api.github.com/repos/{repo}/releases/latest",
-    headers={"User-Agent": "VEDA-Toolchain-Fetcher/0.1.0", "Accept": "application/vnd.github+json"},
+    headers=headers,
 )
 with urllib.request.urlopen(req, timeout=30) as resp:
     data = json.load(resp)
@@ -598,9 +602,11 @@ VHDL
     out="$(env -i PATH="/usr/bin:/bin" HOME="${smoke_dir}/home" TMPDIR="${smoke_dir}" \
         "${PACKS_ROOT}/permissive/bin/verible-verilog-format" --version)"
     printf '%s\n' "${out%%$'\n'*}"
-    out="$(env -i PATH="/usr/bin:/bin" HOME="${smoke_dir}/home" TMPDIR="${smoke_dir}" \
-        "${PACKS_ROOT}/permissive/bin/slang" --version)"
-    printf '%s\n' "${out%%$'\n'*}"
+    if [[ "${SKIP_SLANG_CLI}" -eq 0 || -x "${PACKS_ROOT}/permissive/bin/slang" ]]; then
+        out="$(env -i PATH="/usr/bin:/bin" HOME="${smoke_dir}/home" TMPDIR="${smoke_dir}" \
+            "${PACKS_ROOT}/permissive/bin/slang" --version)"
+        printf '%s\n' "${out%%$'\n'*}"
+    fi
     env -i PATH="/usr/bin:/bin" HOME="${smoke_dir}/home" TMPDIR="${smoke_dir}" \
         "${PACKS_ROOT}/permissive/bin/yosys" -V
     out="$(env -i PATH="/usr/bin:/bin" HOME="${smoke_dir}/home" TMPDIR="${smoke_dir}" \
