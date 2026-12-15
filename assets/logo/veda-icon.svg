@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="vedaIconTitle vedaIconDesc">
-  <title id="vedaIconTitle">VEDA — Unified EDA Workbench &amp; Toolchain Integrator</title>
-  <desc id="vedaIconDesc">Dark silicon IC package squircle with four-tier process-isolated bus pins surrounding a luminous cyan-and-emerald V waveguide, amber micro-kernel diamond node, and digital waveform pulse.</desc>
+  <title id="vedaIconTitle">VEDA — Turnkey EDA Workbench &amp; RTL Signoff Suite</title>
+  <desc id="vedaIconDesc">Dark silicon IC package squircle with four functional EDA bus pin banks surrounding a luminous cyan-and-emerald V waveguide, amber micro-kernel diamond node, and digital waveform pulse.</desc>
   <defs>
     <linearGradient id="dieBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0A1020"/>
@@ -62,29 +62,29 @@
     <path d="M 416 438 L 438 438 L 438 416"/>
   </g>
 
-  <!-- Four-Tier Process-Isolated Bus Contact Pins -->
-  <!-- Top: Tier A Permissive Pack (Cyan) -->
+  <!-- Four EDA Functional Bus Contact Pins -->
+  <!-- Top: RTL Editing & Incremental LSP (Cyan) -->
   <g fill="#38BDF8" opacity="0.92">
     <rect x="176" y="42" width="16" height="30" rx="5"/>
     <rect x="218" y="42" width="16" height="30" rx="5"/>
     <rect x="278" y="42" width="16" height="30" rx="5"/>
     <rect x="320" y="42" width="16" height="30" rx="5"/>
   </g>
-  <!-- Right: Tier B Weak-Copyleft Process Engines (Emerald) -->
+  <!-- Right: 68-Rule Static Lint & Auto-Formal (Emerald) -->
   <g fill="#34D399" opacity="0.92">
     <rect x="440" y="176" width="30" height="16" rx="5"/>
     <rect x="440" y="218" width="30" height="16" rx="5"/>
     <rect x="440" y="278" width="30" height="16" rx="5"/>
     <rect x="440" y="320" width="30" height="16" rx="5"/>
   </g>
-  <!-- Bottom: Tier C GPL BYOT Opt-In Isolation (Amber) -->
+  <!-- Bottom: Schematic Logic Cone & Waveform Debug (Amber) -->
   <g fill="#FBBF24" opacity="0.90">
     <rect x="176" y="440" width="16" height="30" rx="5"/>
     <rect x="218" y="440" width="16" height="30" rx="5"/>
     <rect x="278" y="440" width="16" height="30" rx="5"/>
     <rect x="320" y="440" width="16" height="30" rx="5"/>
   </g>
-  <!-- Left: Tier D Commercial EDA HostCleanEnv (Violet) -->
+  <!-- Left: VCS, Host Terminal & Enterprise EDA (Violet) -->
   <g fill="#A78BFA" opacity="0.90">
     <rect x="42" y="176" width="30" height="16" rx="5"/>
     <rect x="42" y="218" width="30" height="16" rx="5"/>

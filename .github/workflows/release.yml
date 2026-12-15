@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   release:
-    name: Gate, Assemble & Verify VEDA Turnkey Distribution
+    name: Gate, Assemble & Verify VEDA Portable Suite
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -68,7 +68,7 @@ jobs:
             fi
           fi
 
-      - name: Run all VEDA compliance & integrator gates
+      - name: Run all VEDA gates
         run: bash scripts/gates.sh --job all
 
       - name: Run assembly dry-run rehearsal

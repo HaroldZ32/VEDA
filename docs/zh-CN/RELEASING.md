@@ -9,7 +9,7 @@
 
 VEDA 完整沿用 `VPlatform` 的双线 PR 推进模型：
 - **`main`**：受保护正式发版分支，**仅**通过 `release/v<ver>` 冻结分支发 PR 晋升 `dev` 时移动。
-- **`dev`**：永久集成分支，持续同步锁定 `components/VPlatform` 与 `components/CI-VeriCore` 的最新 `dev` 稳定提交。
+- **`dev`**：永久集成分支，持续同步锁定 `components/VPlatform` 与 `components/CI-VeriCore` 的最新 `dev` 提交。
 - **工作分支**：日常改动均从 `dev` 切出短生命周期分支（`feat/<slug>`、`fix/<slug>`、`chore/<slug>`、`docs/<slug>`），经 PR（允许 `--no-ff` 合并提交）合入 `dev`。
 - **严禁直接向 `main` 或 `dev` 提交文件改动**，且 **永不重写已发布历史**（共享分支严禁 `amend`、`rebase`、`force-push`）。
 
@@ -33,7 +33,7 @@ VEDA 完整沿用 `VPlatform` 的双线 PR 推进模型：
 2. 仅切换子模块提交指针（严禁直接在子模块目录内修改源码）：
    ```bash
    git -C components/VPlatform fetch origin dev
-   git -C components/VPlatform checkout --detach <new-sha>
+   git -C components/VPlatform checkout --detach FETCH_HEAD
    ```
 3. 同步更新 `manifests/versions.env` 与 `manifests/components.toml` 中的提交 SHA、版本号及上游 SHA-256 校验值。
 4. 运行 `bash scripts/gates.sh --job all`——`tests/integrator.test.mjs` 会自动校验与上游源码的契约一致性。
@@ -45,13 +45,13 @@ VEDA 完整沿用 `VPlatform` 的双线 PR 推进模型：
 
 1. `git switch dev && git pull --ff-only`，确认主仓与两个子模块工作树 100% 干净。
 2. 切出冻结分支：`git switch -c release/v<ver>`（只做版本号同步、门禁验证与装配，不夹带新功能）。
-3. 确认 `package.json`、`manifests/versions.env`（`VEDA_VERSION`）与 `manifests/components.toml`（`[integrator].version`）版本号完全一致。
+3. 确认 `package.json`、`manifests/versions.env`（`VEDA_VERSION`）与 `manifests/components.toml`（`[suite].version`）版本号完全一致。
 4. 运行 `bash scripts/gates.sh --job all` 全绿，并演练 `./bin/veda assemble --dry-run`（或 `--full`）。
 5. 将带时间戳与提交 SHA 的不可变验收证据固化至 `evidence/v<ver>/AC-MATRIX.md`（严禁覆盖历史批次）。
 6. 通过 PR 将 `release/v<ver>` 合入 `main`（merge commit），在 `main` 上打 annotated tag 并推送以触发 `.github/workflows/release.yml`：
    ```bash
    git switch main && git pull --ff-only
-   git tag -a v0.1.0 -m "VEDA 0.1.0 — Unified VPlatform + CI-VeriCore process-isolated integrator"
+   git tag -a v0.1.0 -m "VEDA 0.1.0 — Turnkey VPlatform + CI-VeriCore EDA suite"
    git push origin v0.1.0
    ```
 7. 若发版期间 `dev` 有新提交，将 `main` 合并回 `dev` 保持双线同步。

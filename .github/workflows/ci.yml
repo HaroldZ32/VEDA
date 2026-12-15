@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  static-and-compliance:
-    name: Static Lint, Submodules, License Isolation & Bilingual Docs
+  static-and-manifests:
+    name: Static Lint, Submodules, Manifests & Docs
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository with pinned submodules
@@ -35,13 +35,13 @@ jobs:
       - name: Run submodules gate
         run: bash scripts/gates.sh --job submodules
 
-      - name: Run 4-tier license-isolation gate (with negative controls)
-        run: bash scripts/gates.sh --job license-isolation
+      - name: Run manifest-audit gate
+        run: bash scripts/gates.sh --job manifest-audit
 
-      - name: Run 1:1 bilingual-docs gate
+      - name: Run docs parity & link integrity gate
         run: bash scripts/gates.sh --job bilingual-docs
 
-  integrator-e2e:
+  suite-e2e:
     name: Upstream Contract Parity, FSDB Bridge E2E & Doctor Smoke
     runs-on: ubuntu-24.04
     steps:

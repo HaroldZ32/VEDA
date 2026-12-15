@@ -1,13 +1,13 @@
 <div align="center">
 
 <a href="./assets/logo/veda-icon.svg">
-  <img src="./assets/logo/veda-banner.svg" alt="VEDA — Unified EDA Workbench & Process-Isolated Toolchain Integrator" width="920"/>
+  <img src="./assets/logo/veda-banner.svg" alt="VEDA — Turnkey RTL Workbench, Incremental Signoff & Waveform Debug Suite" width="920"/>
 </a>
 
-<h3>Unified Open-Architecture EDA Workbench &amp; Process-Isolated Toolchain Integrator</h3>
+<h3>Turnkey RTL Workbench, Incremental Static Signoff, Auto-Formal &amp; Waveform Debug Suite</h3>
 
 <p>
-  <strong>Turnkey integration of <a href="https://github.com/HaroldZ32/VPlatform">VPlatform</a> (MIT Micro-Kernel Workbench) + <a href="https://github.com/HaroldZ32/CI-VeriCore">CI-VeriCore</a> (LGPL-2.1 RTL Lint / LSP / Auto-Formal Engine) + all 16 real third-party enhancement tools with strict Four-Tier License Isolation.</strong>
+  <strong>Out-of-the-box full edition powered by <a href="https://github.com/HaroldZ32/VPlatform">VPlatform</a> and <a href="https://github.com/HaroldZ32/CI-VeriCore">CI-VeriCore</a> — built for large-scale digital IC &amp; FPGA engineering on CentOS 7.9+ and modern Linux.</strong>
 </p>
 
 <p>
@@ -16,21 +16,21 @@
 </p>
 
 <p>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT_(Integrator)-38BDF8?style=flat-square" alt="License: MIT"/></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-38BDF8?style=flat-square" alt="License: MIT"/></a>
   <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-dev%40b52c942_(v0.1.0)-0284C7?style=flat-square" alt="VPlatform dev"/></a>
   <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/CI--VeriCore-dev%405162946_(v0.1.1)-059669?style=flat-square" alt="CI-VeriCore dev"/></a>
-  <a href="./docs/en/01-license-isolation-and-compliance.md"><img src="https://img.shields.io/badge/Isolation-4--Tier_OS_Process-F59E0B?style=flat-square" alt="4-Tier License Isolation"/></a>
+  <a href="./docs/en/01-capabilities-and-workflows.md"><img src="https://img.shields.io/badge/RTL_Analysis-68_Rules_%2B_Auto--Formal-F59E0B?style=flat-square" alt="68 Rules + Auto-Formal"/></a>
   <a href="./docs/en/00-architecture-overview.md"><img src="https://img.shields.io/badge/IPC-Zero_TCP_Ports-8B5CF6?style=flat-square" alt="Zero-Port IPC"/></a>
   <a href="./docs/en/03-getting-started-and-deployment.md"><img src="https://img.shields.io/badge/Linux-CentOS_7.9%2B_x86__64-475569?style=flat-square" alt="Linux x86_64"/></a>
 </p>
 
 <p>
-  <a href="#why-veda">Why VEDA</a> •
-  <a href="#architecture--license-isolation">License Isolation</a> •
-  <a href="#mounted-third-party-enhancement-tools">16 Mounted Tools</a> •
+  <a href="#core-highlights">Highlights</a> •
+  <a href="#architecture--full-flow-dataflow">Architecture</a> •
+  <a href="#workbench--engine-modules">Modules</a> •
+  <a href="#supported-external-enhancement-tools">Enhancement Tools</a> •
   <a href="#quick-start">Quick Start</a> •
-  <a href="#documentation">Documentation</a> •
-  <a href="#contributing">Contributing</a>
+  <a href="#documentation">Documentation</a>
 </p>
 
 </div>
@@ -40,263 +40,268 @@
 <details>
 <summary><strong>Table of Contents</strong></summary>
 
-1. [Why VEDA](#why-veda)
-2. [Architecture & License Isolation](#architecture--license-isolation)
-3. [Core Integrated Components (dev Baseline)](#core-integrated-components-dev-baseline)
-4. [Mounted Third-Party Enhancement Tools](#mounted-third-party-enhancement-tools)
+1. [Core Highlights](#core-highlights)
+2. [Architecture & Full-Flow Dataflow](#architecture--full-flow-dataflow)
+3. [Workbench & Engine Modules](#workbench--engine-modules)
+4. [Supported External Enhancement Tools](#supported-external-enhancement-tools)
 5. [Quick Start](#quick-start)
-6. [CLI Orchestrator Reference (`bin/veda`)](#cli-orchestrator-reference-binveda)
-7. [Repository Structure](#repository-structure)
-8. [Documentation](#documentation)
-9. [Roadmap & Future Plugin Slots](#roadmap--future-plugin-slots)
-10. [Contributing & Git Workflow](#contributing--git-workflow)
-11. [License & Attribution](#license--attribution)
+6. [Workspace Configuration & VEdit Shortcuts](#workspace-configuration--vedit-shortcuts)
+7. [CLI Reference (`bin/veda`)](#cli-reference-binveda)
+8. [Repository Layout](#repository-layout)
+9. [Documentation](#documentation)
+10. [Contributing](#contributing)
+11. [License](#license)
 
 </details>
 
 ---
 
-## Why VEDA
+## Core Highlights
 
-Modern digital IC / FPGA engineering teams need a unified workbench that combines **fast incremental RTL editing & Lint**, **hierarchy/schematic cones**, **waveform inspection**, **object-level waiver governance**, and **Tier-3 bounded formal verification** — and runs identically on **legacy enterprise CentOS 7.9 (`glibc 2.17`, no root, no FUSE)** and modern Linux workstations.
+**VEDA** delivers the complete **`VPlatform` + `CI-VeriCore`** engineering suite in a single ready-to-run package — taking digital IC / FPGA teams from RTL editing straight through incremental signoff, logic-cone tracing, bounded formal verification, and synchronized waveform debugging.
 
-However, upstream EDA software spans incompatible license boundaries:
-- **`VPlatform`** is strictly **MIT-licensed** and engine-neutral (cannot hard-bundle copyleft engines inside its core repository).
-- **`CI-VeriCore`** is **GNU LGPL v2.1-only** (keeps external formatters, formal solvers, and optional GPL VHDL checkers decoupled).
-- **Enhancement tools** span **MIT / Apache-2.0 / ISC / BSD**, **LGPL / MPL**, **GPL-2.0+**, and **Proprietary Commercial EDA** (`VCS`, `Verdi`, `fsdb2vcd`, `SpyGlass`, `Xcelium`, `LSF`).
+### 1. Hardware-Native `VEdit` Editor (Monaco + Signal Tracing + Multi-Encoding)
+- **Offline Monaco + TextMate/Oniguruma HDL Highlighting**: Built-in Verilog & SystemVerilog grammars work offline out of the box, with conditional-compilation (`ifdef`/`ifndef`) inactive-code dimming driven by active project macros.
+- **1-Click Signal Driver & Load Tracing**: Press `Alt+Shift+D` / `Alt+Shift+L` (or right-click any identifier) to trace direct signal drivers and loads across instantiated hierarchies (expanding up to 64 instances automatically).
+- **Industrial Editing Ergonomics**: Rectangular column selection (`Shift+Alt+Drag`), multi-line cursors (`Shift+Alt+I`), in-buffer find/replace with full preview, customizable keyboard shortcuts, two-file side-by-side visual `Compare With...`, module-following `Problems` panel (`Ctrl+Shift+M`), exact CJK UTF-8/UTF-16 dual coordinates, and lossless multi-encoding (`Reopen as` / `Save as`) protection.
 
-**`VEDA`** solves this cleanly by acting purely as an **MIT-licensed Turnkey Integrator & Process-Isolated Distribution Orchestrator**:
-- Pins and integrates the latest **`dev`** branches of **`VPlatform`** (`b52c942`) and **`CI-VeriCore`** (`5162946`) via Git submodules.
-- Mounts **all 16 real third-party enhancement tools & runtime dependencies** that `VPlatform` and `CI-VeriCore` already invoke in code — without fabricating unreleased plugins.
-- Enforces **OS Process Boundaries** + **Dual Execution Environments (`PlatformBundledEnv` vs `HostCleanEnv`)** + **Automated 4-Tier License Isolation Gates** so every license stays cleanly separated under *mere aggregation*.
+### 2. Sub-Second Incremental RTL Lint & Native LSP 3.17 (`CI-VeriCore`)
+- **Hybrid Rust + C++20 `libslang` v12.2 Core**: Full IEEE 1800-2023 SystemVerilog/Verilog elaboration combined with a built-in pure-Rust VHDL-2008 parser and **68 built-in L1–L4 rules** (style, bit-width, latches, multi-driver, cross-hierarchy combinational loops, clock/reset domains, FSM deadlocks, and bounds checks).
+- **4-Tier Incremental Engine**: Tier 0 single-file checks, Tier 1 intra-module edit reuse, Tier 2 DAG interface propagation, and Tier 3 asynchronous formal jobs keep IDE feedback responsive on thousand-file SoC trees.
+- **Real-World SoC & SpyGlass Filelist Compatibility**:
+  - Shares `.f` / `-F` filelists directly with commercial flows: binary, encrypted, or opaque IP sources gracefully emit `VC-L1-SOURCE-SKIPPED` so the rest of the chip continues elaborating, and **automatically recover full parent elaboration** the moment a cleartext stub is saved over that path.
+  - Precompiles foundry Liberty `.lib` files into binary `.libdb` caches, parses SGDC / SDC clock/reset/constant/blackbox constraints, exports hierarchical `.vcilm` subsystem abstracts (preserving transitive feedthrough matrices and promoting Block waivers to Top), and compares findings against SpyGlass `moresimple.rpt`, SARIF, or CSV via `vericore-cli baseline-diff`.
+
+### 3. Graph-RCA Signoff, Object-Level Waivers & On-Demand Logic-Cone Schematics
+- **`ChipInsight` Signoff Workbench**: Virtualized table handling million-scale findings effortlessly, **Graph-RCA root-cause clustering** to collapse cascade noise into actionable root causes, `.vcw.toml` object-level waiver governance (add/remove/audit/Block-to-Top promotion), SARIF 2.1.0 export, and Top-scoped reachable Hierarchy tree.
+- **On-Demand `Schematic` Canvas**: `elkjs` WebWorker layout + Canvas2D/`rbush` spatial indexing renders module block diagrams and fault logic cones instantly, with bidirectional jump to RTL source.
+- **Sandbox-Verified `AI Fixer` & Intranet `FIM`**: Consumes root-cause clusters and logic cones to propose patches verified inside a sub-millisecond single-module sandbox before presenting visual Diff approval; built on zero-OpenSSL `ureq` + `rustls` for private enterprise LLM endpoints.
+
+### 4. Tier-3 Auto-Formal & Three-Pane Synchronized Waveform Debugging
+- **One-Click Auto-Formal with Counterexamples**: Invokes optional `yosys` (`yosys-slang` / `sby`) + `rIC3` / `btormc` / `bitwuzla` / `z3` to prove assertions, refute false combinational loops, and export VCD counterexamples directly to the failing cycle.
+- **High-Speed `wellen` Waveform Engine + Three-Pane Back-Annotation**: Built-in pure-Rust `wellen` indexes GB-class VCD/FST/GHW dumps in under a second and streams `< 32 KB` viewport LOD binary frames over zero-port pipes. Dragging the waveform cursor **synchronously back-annotates live `0/1/X/Z` values onto both RTL source (`VEdit`) and schematic cones (`Schematic`)**; also supports external **Surfer WCP** sync and **`.fsdb`** traces via the included `veda-fsdb-bridge`.
+
+### 5. Built-In Git + Visual 3-Way SVN Merge & Linear-Time RE2 Search
+- **Industrial Git & Subversion (`VCS`)**: Async read/write-gated Git and SVN with historical revision comparison, alignment-slash visual diff, chunk-by-chunk copy/edit, and **3-column visual SVN conflict merging** (`Remote | Result | Local`, `From base`, `L+R` / `R+L`, `Keep edit`, `Save result`, `Mark resolved`) — with automatic patch-view fallback.
+- **Multi-Target Workspace & RE2 Search**: Manage `lint`, `sim`, and custom targets with shared/per-target filelists, `$VAR` expansion, and library search paths in `vplatform.toml`; run linear-time RE2 project-wide search and validated atomic replacement.
+
+### 6. Zero-Port Enterprise Linux Runtime (`CentOS 7.9+` Without Root or FUSE)
+- **One Deliverable Across Legacy & Modern Linux**: Self-contained high-version private `glibc` loader (`ld-linux-x86-64.so.2` + runtime library closure) runs identically on **CentOS 7.9 (`glibc 2.17`, `kernel 3.10`, no root, no FUSE)** VNC farms, Rocky 8/9, and Ubuntu 22.04/24.04 — with **0 listening TCP ports** (anonymous pipes + `0700` Unix sockets + remote `ssh --stdio-mux` compute mode).
+- **Dual Execution Environments (`PlatformBundledEnv` vs `HostCleanEnv`)**: Modern workbench daemons run on the private runtime while `HostCleanEnv` restores clean host `VP_ORIG_*` variables verbatim so the built-in `xterm.js` PTY terminal and host commercial tools (`VCS`, `Verdi`, `SpyGlass`, `Xcelium`, `LSF`) run with zero library conflicts.
+- **Micro-Kernel Extensibility**: `Cordis` + `Dockview` architecture with LIFO `ctx.effect()` zero-leak hot-plug, multi-monitor popout windows, offline `.vpext` plugin SDK, and shared read-only NFS `$VPLATFORM_PLUGIN_PATH` discovery.
 
 ---
 
-## Architecture & License Isolation
-
-> **Why positioning VEDA as an Integrator prevents open-source license contamination**:
-> `VEDA` never statically or dynamically links LGPL, GPL, or proprietary libraries into MIT code. Every core engine and third-party tool executes as an **independent OS executable** communicating exclusively over documented IPC protocols (`Unix Domain Socket` LSP 3.17 / JSON-RPC 2.0, `stdin`/`stdout` `Content-Length` pipes, or standard artifact files `.vcd`/`.fst`/`.sarif`/`.vcilm`). Under copyright law and the FSF's own GPL/LGPL aggregation boundary, separate executables communicating over documented IPC form an **aggregate**, not a combined derivative work.
+## Architecture & Full-Flow Dataflow
 
 ```mermaid
 flowchart TB
-    subgraph VEDA["VEDA Turnkey Integrator (MIT · Zero Copyleft Linkage)"]
-      CLI["bin/veda Orchestrator<br/>doctor · sync · env · fetch-tools · assemble"]
-      VP["components/VPlatform (MIT · dev@b52c942)<br/>Cordis Micro-Kernel · 10 Built-in Plugins · vp-plugin-vericore<br/>Zero-Port vplatform-host · High-Version Linux Runtime"]
-      FSDB["tools/wrappers/veda-fsdb-bridge (MIT)<br/>Clean-Room SubprocessWaveBackend JSON-RPC"]
+    subgraph UI["VPlatform Micro-Kernel Workbench (Cordis + Dockview · 0 TCP Ports)"]
+      VEDIT["VEdit (Monaco + TextMate)<br/>Signal Trace · Multi-Encoding · Compare"]
+      CI["ChipInsight & Hierarchy<br/>Graph-RCA · .vcw.toml Waivers · SARIF"]
+      SCH["Schematic (elkjs + Canvas2D)<br/>Module Blocks · Logic Cones"]
+      WAVE["Waveform (wellen + WCP)<br/>VCD/FST/GHW · 3-Pane Value Back-Annotation"]
+      VCS["Git / SVN 3-Way Merge · RE2 Search<br/>AI Fixer Sandbox · xterm.js PTY"]
     end
 
-    subgraph TIERB["Tier B · Weak-Copyleft Isolated OS Processes"]
-      VC["components/CI-VeriCore (LGPL-2.1 · dev@5162946)<br/>vericore-cli / vericore-daemon<br/>Swappable via VPLATFORM_VERICORE_BIN"]
-      SURFER["Surfer WCP Viewer (MPL-2.0)<br/>WCP JSON Bridge"]
+    subgraph HOST["vplatform-host (Pure Rust Supervisor · Dual Execution Environments)"]
+      SUP["Process-Group Supervisor · Workspace .f/-F · vp-wave · vp-vcs · vp-search"]
     end
 
-    subgraph TIERA["Tier A · Permissive Tool Packs (MIT / Apache-2.0 / ISC / BSD)"]
-      FMT["verible-verilog-format · slang-format"]
-      FORMAL["yosys · yosys-slang · sby<br/>rIC3 · btormc · bitwuzla · z3"]
-      VHDL["vericore-vhdl-worker · libslang · Electron"]
+    subgraph ENGINE["CI-VeriCore Engine (Rust + libslang v12.2 · Unix Socket LSP 3.17 / JSON-RPC)"]
+      DB["vericore-db Incremental Tier 0–3<br/>68 L1–L4 Rules · .libdb · SGDC · .vcilm · VHDL-2008"]
     end
 
-    subgraph TIERC["Tier C · GPL BYOT Opt-In Only (Never Bundled)"]
-      GPL["ghdl (VERICORE_GHDL) · Host git<br/>~/.veda/optin-gpl/bin or Host PATH"]
+    subgraph ENH["Mounted External Enhancement Tools"]
+      FMT["Formatters<br/>verible-verilog-format · slang-format"]
+      FORMAL["Tier-3 Auto-Formal<br/>yosys · yosys-slang · sby · rIC3 · btormc · bitwuzla · z3"]
+      WAVEX["Waveform & VHDL Helpers<br/>surfer WCP · veda-fsdb-bridge · vericore-vhdl-worker · ghdl"]
+      HOSTEDA["HostCleanEnv Enterprise Tools<br/>git · svn · ssh · fsdb2vcd · Verdi · SpyGlass · VCS · Xcelium · LSF"]
     end
 
-    subgraph TIERD["Tier D · Commercial EDA (HostCleanEnv Scrubbed)"]
-      COMM["fsdb2vcd · Verdi · SpyGlass · VCS · Xcelium · LSF<br/>VP_ORIG_* Restored · Zero Redistribution"]
-    end
-
-    CLI --> VP
-    VP -- "Unix Socket JSON-RPC 2.0 (0 TCP Ports)" --> VC
-    VP -- "WCP JSON" --> SURFER
-    VP -- "stdin/stdout Content-Length JSON-RPC" --> FSDB
-    FSDB -- "HostCleanEnv Subprocess" --> COMM
-    VP -- "HostCleanEnv PTY / vp-vcs / SSH" --> COMM
-    VP -- "HostCleanEnv vp-vcs" --> GPL
-    VC -- "PlatformBundledEnv Subprocess Pipes" --> FMT
-    VC -- "PlatformBundledEnv BTOR2/SMT2/VCD" --> FORMAL
-    VC -- "PlatformBundledEnv JSON / Build Cache" --> VHDL
-    VC -- "HostCleanEnv Optional Subprocess" --> GPL
+    UI -- "Anonymous Pipes (JSON-RPC + Binary LOD)" --> HOST
+    HOST -- "Unix Domain Socket (0700)" --> ENGINE
+    ENGINE --> FMT
+    ENGINE --> FORMAL
+    ENGINE --> WAVEX
+    HOST -- "SubprocessWaveBackend / WCP" --> WAVEX
+    HOST -- "HostCleanEnv (VP_ORIG_* Restored)" --> HOSTEDA
 ```
 
-### Four-Tier Compliance Ring
+---
 
-| Compliance Tier | Licenses Covered | Coupling Mechanism | Default Bundle Policy | Runtime Environment | User Replacement / Opt-In |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Tier A · Permissive** | `MIT`, `Apache-2.0`, `BSD`, `ISC` | OS subprocess / build cache | Bundlable in `tools/packs/` with notices | `PlatformBundledEnv` (or `HostCleanEnv` for `svn`/`ssh`) | Env vars (`VERICORE_*`, `VPLATFORM_*`) |
-| **Tier B · Weak Copyleft** | `LGPL-2.1-only`, `MPL-2.0` | Isolated OS process (`Unix Socket` / `WCP`) | Standalone executable + separate `LICENSE` | `PlatformBundledEnv` / `HostCleanEnv` | Always swappable via `VPLATFORM_VERICORE_BIN` / `VEDA_SURFER_BIN` |
-| **Tier C · Strong Copyleft (BYOT)** | `GPL-2.0+`, `GPL-3.0+` | Isolated OS subprocess only | **NEVER bundled** (`redistribute_in_default_bundle = false`) | `HostCleanEnv` | Host `PATH` or explicit `veda fetch-tools --tier optin-gpl --ack-gpl-byot` -> `~/.veda/optin-gpl/bin` |
-| **Tier D · Commercial EDA** | `Proprietary` | Isolated OS subprocess / clean-room wrapper | **NEVER bundled** (`redistribute_in_default_bundle = false`) | Strictly `HostCleanEnv` (`VP_ORIG_*` scrubbed) | Host `PATH` / `VERDI_HOME` / `VCS_HOME` / `SPYGLASS_HOME` |
+## Workbench & Engine Modules
 
-Read the complete compliance analysis in [docs/en/01-license-isolation-and-compliance.md](./docs/en/01-license-isolation-and-compliance.md).
+| Module | Powered By | Core Engineering Capability |
+| :--- | :--- | :--- |
+| **`VEdit`** | `VPlatform` (`plugin-vedit`) | Offline Monaco + TextMate SV/Verilog editing, `ifdef` dimming, multi-encoding, visual `Compare With...`, signal driver/load tracing (`Alt+Shift+D/L`), module-scoped `Problems` |
+| **`CI-VeriCore`** | `CI-VeriCore` (`vericore-cli`) | 68-rule incremental Lint, native LSP 3.17, `.libdb`, SGDC/SDC, `.vcilm`, opaque IP auto-skip & stub recovery, `baseline-diff`, built-in VHDL-2008 parser, Tier-3 Auto-Formal |
+| **`ChipInsight`** | `VPlatform` (`plugin-chipinsight`) | Million-finding virtualized dashboard, Graph-RCA root-cause folding, `.vcw.toml` waiver audit/promotion, SARIF 2.1.0 export, Top-scoped Hierarchy |
+| **`Schematic`** | `VPlatform` (`plugin-schematic`) | `elkjs` WebWorker + Canvas2D/`rbush` module & cone-of-influence schematics with live cursor value annotation and bidirectional RTL jump |
+| **`Waveform`** | `VPlatform` (`vp-wave` + `plugin-waveform`) | Pure-Rust `wellen` VCD/FST/GHW (`< 32 KB` LOD frames), Surfer WCP bridge, `.fsdb` sidecar (`veda-fsdb-bridge`), Formal counterexample jump & 3-pane back-annotation |
+| **`VCS`** | `VPlatform` (`vp-vcs` + `plugin-vcs`) | Async Git + SVN status/log/diff, historical revision compare, 3-column visual SVN conflict merge (`Remote \| Result \| Local`) |
+| **`Workspace` & `Search`** | `VPlatform` (`vp-workspace` + `vp-search`) | Multi-target `vplatform.toml`, `-f`/`-F`/`$VAR` filelists, library resolution, linear-time RE2 project search & verified atomic replace |
+| **`Terminal` & `AI Fixer`** | `VPlatform` (`portable-pty`, `vp-fim`, `plugin-ai-fixer`) | Clean `HostCleanEnv` `xterm.js` PTY terminal for commercial EDA tools + zero-OpenSSL FIM completion & sandbox-verified AI patching |
 
 ---
 
-## Core Integrated Components (`dev` Baseline)
+## Supported External Enhancement Tools
 
-| Component | Submodule Path | Branch & Pinned Commit | Version | License | Role in VEDA |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **[VPlatform](./components/VPlatform)** | `components/VPlatform` | `dev` @ `b52c9422ed26` | `0.1.0` | `MIT` | Engine-neutral Cordis + Dockview workbench, 10 built-in plugins (`workspace`, `vedit`, `chipinsight`, `schematic`, `waveform`, `vcs`, `search`, `terminal`, `ai-fixer`, `fim`), `vp-plugin-vericore` adapter, zero-port `vplatform-host`, portable Linux runtime |
-| **[CI-VeriCore](./components/CI-VeriCore)** | `components/CI-VeriCore` | `dev` @ `5162946ec36b` | `0.1.1` | `LGPL-2.1-only` | Incremental RTL Lint (68 rules L1–L4), native LSP 3.17, hierarchy, Graph-RCA, `.vcw.toml` waivers, `.libdb`, `.vcilm`, built-in VHDL-2008 parser, and Tier-3 Auto-Formal engine (`vericore-cli` / `vericore-daemon`) |
-| **[veda-fsdb-bridge](./tools/wrappers/veda-fsdb-bridge)** | `tools/wrappers/veda-fsdb-bridge` | Built-in | `0.1.0` | `MIT` | Clean-room `SubprocessWaveBackend` JSON-RPC 2.0 bridge connecting `VPlatform/crates/vp-wave` to host `fsdb2vcd` (or direct `.vcd`) in `HostCleanEnv` |
+All **16 optional external tools & runtime mounts** supported directly by `VPlatform` and `CI-VeriCore` are registered in [manifests/components.toml](./manifests/components.toml) and probed automatically by `./bin/veda doctor`:
 
----
+| # | Tool | Binaries / Artifacts | Consumer | Capability Unlocked | Exec Env | Env / Mount Slot |
+| :-: | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | **Electron Runtime** | `electron` (`v33.4.11`) | VPlatform | Zero-port portable Linux desktop GUI shell | `PlatformBundledEnv` | `tools/packs/electron` · `VPLATFORM_ELECTRON_BIN` |
+| 2 | **libslang Frontend** | `slang` (`v12.2`) | CI-VeriCore | Offline SHA-256-pinned SV2023 compiler source cache | `PlatformBundledEnv` | `tools/packs/slang` · `VERICORE_SLANG_TARBALL` |
+| 3 | **Verible Formatter** | `verible-verilog-format` | CI-VeriCore | Pipe-safe SystemVerilog/Verilog auto-formatting in LSP & VEdit | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMATTER` |
+| 4 | **Slang Formatter** | `slang-format` | CI-VeriCore | Alternative IEEE 1800-2023 SystemVerilog formatter | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMATTER` |
+| 5 | **Yosys & SMT-BMC** | `yosys`, `yosys-smtbmc` | CI-VeriCore | RTL -> BTOR2/SMT2 synthesis for Tier-3 Auto-Formal | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_YOSYS` |
+| 6 | **Yosys-Slang Plugin** | `slang.so` (`read_slang`) | CI-VeriCore | Full SystemVerilog-2017/2023 frontend for Yosys formal flows | `PlatformBundledEnv` | `tools/packs/permissive/share/yosys/plugins` · `VERICORE_YOSYS_SLANG` |
+| 7 | **SymbiYosys** | `sby` | CI-VeriCore | Standalone formal verification orchestrator | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_YOSYS` |
+| 8 | **rIC3** | `rIC3`, `ric3` | CI-VeriCore | Primary Rust bit-level IC3/PDR hardware model checker | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMAL_SOLVER` |
+| 9 | **BtorMC** | `btormc` | CI-VeriCore | Word-level BTOR2 bounded model checker with VCD counterexamples | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMAL_SOLVER` |
+| 10 | **Bitwuzla** | `bitwuzla` | CI-VeriCore | Bit-vector & array SMT solver for Auto-Formal | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMAL_SOLVER` |
+| 11 | **Z3** | `z3` | CI-VeriCore | General SMT2 theorem prover backing `yosys-smtbmc` | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMAL_SOLVER` |
+| 12 | **External VHDL Worker** | `vericore-vhdl-worker`, `rust_hdl_worker` | CI-VeriCore | Optional external JSON VHDL analysis alongside built-in parser | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_VHDL_WORKER` |
+| 13 | **SVN & OpenSSH** | `svn`, `ssh` | VPlatform | Visual SVN diff / 3-way merge & zero-port `--stdio-mux` remote SSH | `HostCleanEnv` | Host `PATH` |
+| 14 | **Surfer WCP** | `surfer` | VPlatform | External WCP waveform viewer synchronized with workbench cursor | `HostCleanEnv` | `tools/packs/surfer/bin` · `VEDA_SURFER_BIN` |
+| 15 | **GHDL & Host Git** | `ghdl`, `git` | CI-VeriCore / VPlatform | Optional `ghdl -a` VHDL semantic check & host Git VCS panel | `HostCleanEnv` | `~/.veda/local-tools/bin` · `VERICORE_GHDL` / Host `PATH` |
+| 16 | **Host Commercial EDA** | `fsdb2vcd`, `verdi`, `spyglass`, `vcs`, `xrun`, `bsub` | VPlatform / CI-VeriCore | `.fsdb` traces via `veda-fsdb-bridge`, SpyGlass `baseline-diff`, clean host terminal | `HostCleanEnv` | `tools/wrappers/veda-fsdb-bridge` · `VERDI_HOME` / `PATH` |
 
-## Mounted Third-Party Enhancement Tools
-
-All **16 real third-party enhancement tools & runtimes** invoked directly by `VPlatform` (`dev`) and `CI-VeriCore` (`dev`) are declared in [manifests/components.toml](./manifests/components.toml), verified against upstream source code by `tests/integrator.test.mjs`, and probed live by `./bin/veda doctor`:
-
-| # | Tool ID | Binaries / Artifacts | Used By | License (SPDX) | Tier | Exec Env | Mount Slot / Env Hook |
-| :-: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `electron-runtime` | `electron` (`v33.4.11`) | VPlatform | `MIT` | Tier A | `PlatformBundledEnv` | `tools/packs/electron` · `VPLATFORM_ELECTRON_BIN` |
-| 2 | `libslang-source` | `slang` (`v12.2`) | CI-VeriCore | `MIT` | Tier A | `PlatformBundledEnv` | `tools/packs/slang` · `VERICORE_SLANG_TARBALL` |
-| 3 | `verible-format` | `verible-verilog-format` | CI-VeriCore | `Apache-2.0` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMATTER` |
-| 4 | `slang-format` | `slang-format` | CI-VeriCore | `MIT` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMATTER` |
-| 5 | `yosys` | `yosys`, `yosys-smtbmc` | CI-VeriCore | `ISC` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_YOSYS` |
-| 6 | `yosys-slang` | `slang.so` (`read_slang`) | CI-VeriCore | `MIT` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/share/yosys/plugins` · `VERICORE_YOSYS_SLANG` |
-| 7 | `symbiyosys` | `sby` | CI-VeriCore | `ISC` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_YOSYS` |
-| 8 | `ric3` | `rIC3`, `ric3` | CI-VeriCore | `Apache-2.0 OR MIT` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMAL_SOLVER` |
-| 9 | `boolector` | `btormc` | CI-VeriCore | `MIT` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMAL_SOLVER` |
-| 10 | `bitwuzla` | `bitwuzla` | CI-VeriCore | `MIT` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMAL_SOLVER` |
-| 11 | `z3` | `z3` | CI-VeriCore | `MIT` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_FORMAL_SOLVER` |
-| 12 | `vericore-vhdl-worker` | `vericore-vhdl-worker`, `rust_hdl_worker` | CI-VeriCore | `MIT OR Apache-2.0` | Tier A | `PlatformBundledEnv` | `tools/packs/permissive/bin` · `VERICORE_VHDL_WORKER` |
-| 13 | `subversion-and-ssh` | `svn`, `ssh` | VPlatform | `Apache-2.0 AND BSD-2-Clause` | Tier A | `HostCleanEnv` | Host `PATH` (`crates/vp-vcs` & `ssh_transport`) |
-| 14 | `surfer-wcp` | `surfer` | VPlatform | `MPL-2.0` | Tier B | `HostCleanEnv` | `tools/packs/weak-copyleft/bin` · `VEDA_SURFER_BIN` |
-| 15 | `ghdl-and-host-git` | `ghdl`, `git` | CI-VeriCore / VPlatform | `GPL-2.0-or-later AND GPL-2.0-only` | **Tier C (BYOT)** | `HostCleanEnv` | `~/.veda/optin-gpl/bin` · `VERICORE_GHDL` / Host `PATH` (never bundled) |
-| 16 | `commercial-eda-host` | `fsdb2vcd`, `verdi`, `spyglass`, `vcs`, `xrun`, `bsub` | VPlatform / CI-VeriCore | `Proprietary` | **Tier D (Host)** | `HostCleanEnv` | `tools/wrappers/veda-fsdb-bridge` · `VERDI_HOME` / `PATH` (never bundled) |
-
-> **Graceful Degradation**: Every optional tool above degrades cleanly when absent — core RTL editing, incremental 68-rule Lint, Hierarchy, Graph-RCA, Waivers, Schematic, built-in `wellen` VCD/FST/GHW waveform viewing, and built-in pure-Rust VHDL-2008 parsing continue working without errors.
+> Missing optional tools degrade gracefully without errors — core RTL editing, 68-rule Lint, Hierarchy, Graph-RCA, Waivers, Schematic, built-in `wellen` VCD/FST/GHW waveforms, and built-in VHDL-2008 parsing always work out of the box.
 
 ---
 
 ## Quick Start
 
-### 1. Clone with Pinned `dev` Submodules
+### Option A: Run a Prebuilt Portable Bundle (Linux x86_64 · CentOS 7.9+ / Ubuntu / Rocky)
 
 ```bash
+sha256sum --check SHA256SUMS-veda-0.1.0-linux-x86_64
+zstd -dc veda-0.1.0-linux-x86_64.tar.zst | tar -xf -
+cd veda-0.1.0-linux-x86_64
+
+./veda --selfcheck
+./veda --workspace /path/to/rtl-project/vplatform.toml
+```
+
+### Option B: Build & Assemble from Source Checkout
+
+```bash
+# 1. Clone with pinned VPlatform & CI-VeriCore dev submodules
 git clone --recursive -b dev https://github.com/HaroldZ32/VEDA.git
 cd VEDA
-```
 
-### 2. Inspect Toolchain & License Isolation Health
-
-```bash
+# 2. Check submodule sync & available enhancement tools
 ./bin/veda sync --check
 ./bin/veda doctor
-```
 
-### 3. Mount Optional Local Enhancement Tool Binaries (Offline-Friendly)
+# 3. Optional: mount local offline formatter / formal binaries or archive caches
+./bin/veda fetch-tools --scope pack --from-dir /opt/eda/oss-cad-suite/bin
+./bin/veda fetch-tools --scope pack --offline-cache /opt/eda/offline-cache
 
-```bash
-# Stage Tier A permissive binaries (e.g. from a local OSS CAD Suite / Verible / rIC3 build directory)
-./bin/veda fetch-tools --tier permissive --from-dir /opt/eda/oss-tools/bin
-
-# Stage SHA-256-verified Electron v33.4.11 ZIP & libslang v12.2 tarball from an offline cache
-./bin/veda fetch-tools --tier permissive --offline-cache /opt/eda/offline-cache
-
-# Optional Tier C GPL BYOT opt-in (installs strictly into user-local ~/.veda/optin-gpl/bin, never bundled)
-./bin/veda fetch-tools --tier optin-gpl --ack-gpl-byot --from-dir /opt/eda/ghdl/bin
-```
-
-### 4. Wire Environment or Assemble the Turnkey Distribution
-
-```bash
-# Export integrated environment variables into your current shell
+# 4. Export wired environment variables or assemble a portable turnkey bundle
 eval "$(./bin/veda env)"
-
-# Run all compliance, bilingual-doc, upstream contract & FSDB bridge gates
-bash scripts/gates.sh --job all
-
-# Assemble a self-contained CentOS 7.9+ relocatable bundle (dist/veda-0.1.0-linux-x86_64.tar.zst)
 ./bin/veda assemble --full
 ```
 
 ---
 
-## CLI Orchestrator Reference (`bin/veda`)
+## Workspace Configuration & VEdit Shortcuts
 
-| Command | Purpose |
-| :--- | :--- |
-| `./bin/veda doctor [--json]` | Audits submodule `dev` pins, `vericore-cli`, `veda-fsdb-bridge`, and all 16 enhancement tools across the 4 compliance tiers |
-| `./bin/veda sync [--check]` | Verifies or initializes `components/VPlatform` and `components/CI-VeriCore` against `manifests/versions.env` |
-| `eval "$(./bin/veda env)"` | Exports `VPLATFORM_VERICORE_BIN`, `VERICORE_*_DIR`, `VEDA_FSDB_BRIDGE_BIN`, and staged pack paths |
-| `./bin/veda fetch-tools [opts]` | Policy-gated staging for Tier A permissive packs, Tier B weak-copyleft tools, or opt-in Tier C GPL BYOT (`--ack-gpl-byot`) |
-| `./bin/veda assemble [--dry-run\|--full\|--headless]` | Builds & combines `VPlatform` + `CI-VeriCore` + Tier A tool packs + `./veda` launcher + `SHA256SUMS` (with zero-GPL guard) |
-| `./bin/veda launch [args...]` | Launches the assembled VEDA turnkey workbench with integrated environment variables |
-| `./bin/veda gates [--job <name>]` | Runs the canonical local & CI quality/compliance gate suite (`scripts/gates.sh`) |
+Create `vplatform.toml` in your RTL project root (template in [configs/veda.example.toml](./configs/veda.example.toml)):
+
+```toml
+[project]
+default_target = "lint"
+filelists = ["rtl/chip.f"]
+
+[targets.lint]
+kind = "lint"
+top_module = "soc_top"
+filelists = ["rtl/lint_extra.f"]
+lib_search_paths = ["libs/lint", "$PDK_ROOT/lib"]
+lib_names = ["stdcells.lib", "sram.libdb"]
+
+[targets.sim]
+kind = "sim"
+top_module = "tb_top"
+filelists = ["tb/sim.f"]
+lib_search_paths = ["libs/sim"]
+lib_names = ["stdcells.v", "sram.sv"]
+```
+
+Key `VEdit` shortcuts:
+- `F12` / `Shift+F12` / `Alt+←` / `Alt+→` — Go to definition, find references, navigate back/forward
+- `Alt+Shift+D` / `Alt+Shift+L` — Trace signal drivers / loads across module hierarchy
+- `Ctrl+Shift+M` / `F8` / `Shift+F8` — Open module-following `Problems` panel, jump next/previous diagnostic
+- `Shift+Alt+Drag` / `Shift+Alt+I` — Column selection / append cursors to selected lines
+- `Ctrl+F` / `Ctrl+H` / `Ctrl+Shift+U` — Find, replace with preview, open read-only Output logs
 
 ---
 
-## Repository Structure
+## CLI Reference (`bin/veda`)
+
+| Command | Description |
+| :--- | :--- |
+| `./bin/veda doctor [--json]` | Checks `VPlatform` & `CI-VeriCore` submodules, `vericore-cli`, `veda-fsdb-bridge`, and all 16 enhancement tools |
+| `./bin/veda sync [--check]` | Verifies or initializes pinned `VPlatform` and `CI-VeriCore` submodule commits |
+| `eval "$(./bin/veda env)"` | Exports wired `VPLATFORM_VERICORE_BIN`, `VERICORE_*_DIR`, `VEDA_FSDB_BRIDGE_BIN`, and staged tool paths |
+| `./bin/veda fetch-tools [opts]` | Stages offline enhancement tools (`--scope pack\|engine\|local-vhdl`, `--from-dir`, `--offline-cache`) |
+| `./bin/veda assemble [--dry-run\|--full\|--headless]` | Builds & packages the relocatable CentOS 7.9+ VEDA bundle + `./veda` launcher + `SHA256SUMS` |
+| `./bin/veda launch [args...]` | Launches the built VEDA workbench with mounted tool paths |
+| `./bin/veda gates [--job <name>]` | Runs the local verification gate suite (`scripts/gates.sh`) |
+
+---
+
+## Repository Layout
 
 ```text
 VEDA/
-├── assets/logo/                 # Vector SVG (veda-icon.svg, veda-banner.svg) + 4x-supersampled PNG/ICO brand icons
-├── bin/veda                     # Unified VEDA integrator CLI entrypoint
+├── assets/logo/                 # VEDA SVG, PNG, and ICO brand icons
+├── bin/veda                     # Turnkey suite CLI entrypoint
 ├── components/
-│   ├── VPlatform/               # Git submodule pinned to VPlatform dev (v0.1.0, MIT)
-│   └── CI-VeriCore/             # Git submodule pinned to CI-VeriCore dev (v0.1.1, LGPL-2.1-only)
+│   ├── VPlatform/               # Git submodule: VPlatform dev (v0.1.0)
+│   └── CI-VeriCore/             # Git submodule: CI-VeriCore dev (v0.1.1)
 ├── configs/
 │   ├── veda.example.toml        # Example multi-target workspace configuration
-│   └── profiles/                # VPlatform profile presets (rtl-dev, lint-signoff, sim-debug, headless-host)
+│   └── profiles/                # Workbench profiles (rtl-dev, lint-signoff, sim-debug, headless-host)
 ├── docs/
-│   ├── en/                      # Complete English architecture, compliance, toolchain & releasing guides
-│   └── zh-CN/                   # Complete 1:1 Simplified Chinese documentation mirrors
+│   ├── en/                      # English documentation
+│   └── zh-CN/                   # Simplified Chinese documentation
 ├── manifests/
-│   ├── versions.env             # Fail-closed pinned dev commits, SHA-256 digests & upstream tool versions
-│   └── components.toml          # Machine-readable catalog of 2 core submodules + 16 real enhancement tools
-├── scripts/
-│   ├── generate-brand-assets.py # Deterministic SVG + 4x-supersampled Pillow PNG/ICO generator
-│   ├── toolchain-doctor.mjs     # Live tool probe & environment exporter backing `bin/veda doctor|env`
-│   ├── fetch-tools.sh           # Policy-gated 4-tier tool pack stager & offline SHA-256 verifier
-│   ├── assemble-veda.sh         # Turnkey distribution assembler with zero-GPL contamination guard
-│   ├── check-license-isolation.mjs # Fail-closed 4-tier license gate + 4 negative-control self-tests
-│   ├── check-bilingual-docs.mjs # 1:1 EN/zh-CN documentation parity & relative link integrity gate
-│   └── gates.sh                 # Canonical local & GitHub Actions gate runner
-├── tests/
-│   └── integrator.test.mjs      # Upstream contract parity, FSDB bridge JSON-RPC E2E & CLI policy tests
+│   ├── versions.env             # Pinned submodule commits, SHA-256 checksums & tool versions
+│   └── components.toml          # Catalog of core engines & 16 supported enhancement tools
+├── scripts/                     # Brand generator, doctor, tool stager, bundle assembler & CI gates
+├── tests/                       # Upstream contract parity, FSDB bridge JSON-RPC E2E & CLI tests
 └── tools/
-    ├── packs/                   # Gitignored staging directory for Tier A/B offline packs
+    ├── packs/                   # Local staging directory for optional offline tools (gitignored)
     └── wrappers/
-        └── veda-fsdb-bridge     # Clean-room MIT SubprocessWaveBackend JSON-RPC 2.0 adapter
+        └── veda-fsdb-bridge     # Zero-port JSON-RPC 2.0 waveform bridge for .fsdb / .vcd
 ```
 
 ---
 
 ## Documentation
 
-All documentation in VEDA is maintained in strict **1:1 English & Simplified Chinese parity** (enforced by `scripts/check-bilingual-docs.mjs`):
-
-| Topic | English | 简体中文 |
+| Guide | English | 简体中文 |
 | :--- | :--- | :--- |
-| **System Architecture Overview** | [docs/en/00-architecture-overview.md](./docs/en/00-architecture-overview.md) | [docs/zh-CN/00-architecture-overview.md](./docs/zh-CN/00-architecture-overview.md) |
-| **4-Tier License Isolation & Compliance** | [docs/en/01-license-isolation-and-compliance.md](./docs/en/01-license-isolation-and-compliance.md) | [docs/zh-CN/01-license-isolation-and-compliance.md](./docs/zh-CN/01-license-isolation-and-compliance.md) |
-| **16-Tool Mounting & Discovery Catalog** | [docs/en/02-toolchain-catalog-and-mounting.md](./docs/en/02-toolchain-catalog-and-mounting.md) | [docs/zh-CN/02-toolchain-catalog-and-mounting.md](./docs/zh-CN/02-toolchain-catalog-and-mounting.md) |
-| **Getting Started & CentOS 7.9 Deployment** | [docs/en/03-getting-started-and-deployment.md](./docs/en/03-getting-started-and-deployment.md) | [docs/zh-CN/03-getting-started-and-deployment.md](./docs/zh-CN/03-getting-started-and-deployment.md) |
-| **Integrator Packaging & FSDB Bridge** | [docs/en/04-integrator-packaging-and-wrappers.md](./docs/en/04-integrator-packaging-and-wrappers.md) | [docs/zh-CN/04-integrator-packaging-and-wrappers.md](./docs/zh-CN/04-integrator-packaging-and-wrappers.md) |
-| **Branching, Submodules & Releasing** | [docs/en/RELEASING.md](./docs/en/RELEASING.md) | [docs/zh-CN/RELEASING.md](./docs/zh-CN/RELEASING.md) |
-| **Agent & Contributor Rules** | [AGENT.md](./AGENT.md) | [AGENT.zh-CN.md](./AGENT.zh-CN.md) |
-| **Third-Party Notices & Tool Packs** | [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · [tools/README.md](./tools/README.md) | [THIRD_PARTY_NOTICES.zh-CN.md](./THIRD_PARTY_NOTICES.zh-CN.md) · [tools/README.zh-CN.md](./tools/README.zh-CN.md) |
+| **System Architecture & Runtime** | [docs/en/00-architecture-overview.md](./docs/en/00-architecture-overview.md) | [docs/zh-CN/00-architecture-overview.md](./docs/zh-CN/00-architecture-overview.md) |
+| **Core Capabilities & RTL Workflows** | [docs/en/01-capabilities-and-workflows.md](./docs/en/01-capabilities-and-workflows.md) | [docs/zh-CN/01-capabilities-and-workflows.md](./docs/zh-CN/01-capabilities-and-workflows.md) |
+| **External Enhancement Tools** | [docs/en/02-toolchain-catalog-and-mounting.md](./docs/en/02-toolchain-catalog-and-mounting.md) | [docs/zh-CN/02-toolchain-catalog-and-mounting.md](./docs/zh-CN/02-toolchain-catalog-and-mounting.md) |
+| **Quick Start & CentOS 7.9 Deployment** | [docs/en/03-getting-started-and-deployment.md](./docs/en/03-getting-started-and-deployment.md) | [docs/zh-CN/03-getting-started-and-deployment.md](./docs/zh-CN/03-getting-started-and-deployment.md) |
+| **Portable Packaging & FSDB Bridge** | [docs/en/04-packaging-and-fsdb-bridge.md](./docs/en/04-packaging-and-fsdb-bridge.md) | [docs/zh-CN/04-packaging-and-fsdb-bridge.md](./docs/zh-CN/04-packaging-and-fsdb-bridge.md) |
+| **Branching & Releasing** | [docs/en/RELEASING.md](./docs/en/RELEASING.md) | [docs/zh-CN/RELEASING.md](./docs/zh-CN/RELEASING.md) |
+| **Contributor & Agent Guide** | [AGENT.md](./AGENT.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) | [AGENT.zh-CN.md](./AGENT.zh-CN.md) · [CONTRIBUTING.zh-CN.md](./CONTRIBUTING.zh-CN.md) |
 
 ---
 
-## Roadmap & Future Plugin Slots
+## Contributing
 
-- **`dev` v0.1.0 (Current)**: Turnkey integration of `VPlatform` `dev@b52c942` + `CI-VeriCore` `dev@5162946` + all 16 real third-party enhancement tool mounts + clean-room `veda-fsdb-bridge` + 4-Tier License Isolation & bilingual doc gates.
-- **Future External Plugin Ecosystem (Deferred / Out-of-Tree)**: `VPlatform`'s offline 3-tier plugin discovery (`$VP_ROOT/plugins/`, shared NFS `$VPLATFORM_PLUGIN_PATH`, `~/.vplatform/plugins/`) is ready to mount future independent out-of-tree plugins (such as Scala HDL generators or Python `cocotb` runners) once those independent repositories are released — VEDA intentionally avoids fabricating premature placeholder plugins.
-
----
-
-## Contributing & Git Workflow
-
-VEDA follows the exact same Git discipline as `VPlatform` and `CI-VeriCore`:
-- `dev` is the permanent integration branch; `main` is the release branch.
-- Never commit directly to `main` or `dev` — branch `feat/*`, `fix/*`, `chore/*`, or `docs/*` off `dev`, use Conventional Commits, run `bash scripts/gates.sh --job all`, and merge via PR.
-- Upstream code changes belong in `VPlatform` or `CI-VeriCore` first and enter `VEDA` via an explicit submodule SHA bump PR.
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md) ([简体中文](./CONTRIBUTING.zh-CN.md)) and [CHANGELOG.md](./CHANGELOG.md) ([简体中文](./CHANGELOG.zh-CN.md)).
+VEDA follows the `VPlatform` / `CI-VeriCore` PR workflow (`main` release line, `dev` integration line, short-lived `feat/*`/`fix/*`/`chore/*`/`docs/*` branches, Conventional Commits, `bash scripts/gates.sh --job all`). See [CONTRIBUTING.md](./CONTRIBUTING.md) and [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 
-## License & Attribution
+## License
 
-- `VEDA` integrator scripts, manifests, clean-room wrappers, icons, and documentation are licensed under the **[MIT License](./LICENSE)** (Copyright © 2026 Harold Zhao).
-- Each integrated submodule (`VPlatform` MIT, `CI-VeriCore` LGPL-2.1-only) and optional external third-party tool retains its own license and remains strictly isolated across OS process boundaries. See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) ([简体中文](./THIRD_PARTY_NOTICES.zh-CN.md)) for full attribution details.
+`VEDA` is licensed under the **[MIT License](./LICENSE)** (Copyright © 2026 Harold Zhao). Integrated components (`VPlatform`, `CI-VeriCore`) and external tools run as separate OS processes under their respective upstream licenses; see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for details.

@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# VEDA Unified Integrator CLI (`bin/veda`).
-# Orchestrates VPlatform (MIT), CI-VeriCore (LGPL-2.1 OS process), and all 16 real
-# third-party enhancement tool mounts across VEDA's Four-Tier License Isolation Ring.
+# VEDA CLI (`bin/veda`) — Turnkey EDA Workbench & RTL Signoff Suite.
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
@@ -12,16 +10,16 @@ source "${REPO_ROOT}/manifests/versions.env"
 
 usage() {
     cat <<EOF
-VEDA v${VEDA_VERSION} — Unified EDA Workbench & Process-Isolated Toolchain Integrator
+VEDA v${VEDA_VERSION} — Turnkey RTL Workbench, Incremental Signoff & Waveform Debug Suite
 
 Usage:
-  veda doctor [--json]               Inspect submodules, 4-tier license isolation & 16 real tool mounts
-  veda sync [--check]                Verify (or update) VPlatform & CI-VeriCore pinned dev submodule commits
-  veda env                           Print shell 'export' statements wiring mounted tool packs & engines
-  veda fetch-tools [options]         Policy-gated third-party tool staging (Tier A/B vs --ack-gpl-byot Tier C)
-  veda assemble [options]            Assemble turnkey VEDA distribution (--dry-run | --full | --headless)
-  veda launch [args...]              Launch assembled VEDA/VPlatform workbench with integrated environment
-  veda gates [--job <name>]          Run unified local & CI quality/compliance gate suite
+  veda doctor [--json]               Inspect VPlatform, CI-VeriCore, and 16 enhancement tools
+  veda sync [--check]                Verify (or update) pinned VPlatform & CI-VeriCore submodules
+  veda env                           Print shell 'export' statements wiring mounted tool paths
+  veda fetch-tools [options]         Stage offline tool packs / caches (--scope pack|engine|local-vhdl)
+  veda assemble [options]            Build portable VEDA bundle (--dry-run | --full | --headless)
+  veda launch [args...]              Launch assembled VEDA workbench with wired environment
+  veda gates [--job <name>]          Run local verification gate suite
   veda --version | --help            Show version or usage
 EOF
 }
@@ -75,7 +73,7 @@ cmd_launch() {
     elif [[ -x "${vp_launcher}" ]]; then
         exec "${vp_launcher}" "$@"
     else
-        echo "VEDA turnkey bundle not yet assembled on this host." >&2
+        echo "VEDA portable bundle not yet built on this host." >&2
         echo "Build it first with:  ./bin/veda assemble --full" >&2
         echo "Or inspect status:    ./bin/veda doctor" >&2
         return 2
