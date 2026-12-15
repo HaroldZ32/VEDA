@@ -359,7 +359,7 @@ function printHuman(report) {
   console.log(`VEDA Toolchain Doctor v${suite.version}`);
   console.log(`Root: ${suite.root}\n`);
 
-  console.log('=== Core Engines (dev baseline) ===');
+  console.log('=== Core Engines ===');
   for (const s of submodules) {
     const flag = s.pinned_ok ? 'OK' : 'MISMATCH';
     const sha = s.actual_commit ? s.actual_commit.slice(0, 12) : 'MISSING';

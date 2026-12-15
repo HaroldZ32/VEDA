@@ -27,16 +27,16 @@ VEDA 完整沿用 `VPlatform` 的双线 PR 推进模型：
 
 ---
 
-## 3. 升级上游 `VPlatform` / `CI-VeriCore` 子模块流程
+## 3. 升级上游 `VPlatform` / `CI-VeriCore` 子模块与正式版流程
 
 1. 从 `dev` 切出升级分支：`git switch -c chore/bump-submodules dev`。
-2. 仅切换子模块提交指针（严禁直接在子模块目录内修改源码）：
+2. 仅切换子模块提交指针（严禁直接在子模块目录内修改源码；正式 `release/v<ver>` 发版统一锁定上游 `main` 正式发布 Tag 对应提交）：
    ```bash
-   git -C components/VPlatform fetch origin dev
-   git -C components/VPlatform checkout --detach FETCH_HEAD
+   git -C components/VPlatform fetch origin --tags main
+   git -C components/VPlatform checkout --detach <tag-or-commit-sha>
    ```
-3. 同步更新 `manifests/versions.env` 与 `manifests/components.toml` 中的提交 SHA、版本号及上游 SHA-256 校验值。
-4. 运行 `bash scripts/gates.sh --job all`——`tests/integrator.test.mjs` 会自动校验与上游源码的契约一致性。
+3. 同步更新 `.gitmodules`、`manifests/versions.env` 与 `manifests/components.toml` 中的分支、提交 SHA、版本号及上游 SHA-256 校验值。
+4. 运行 `bash scripts/gates.sh --job all`——`tests/integrator.test.mjs` 会自动校验上游版本、契约与 SHA-256 一致性。
 5. 显式暂存提交并向 `dev` 发起 PR。
 
 ---
@@ -48,7 +48,7 @@ VEDA 完整沿用 `VPlatform` 的双线 PR 推进模型：
 3. 确认 `package.json`、`manifests/versions.env`（`VEDA_VERSION`）与 `manifests/components.toml`（`[suite].version`）版本号完全一致。
 4. 运行 `bash scripts/gates.sh --job all` 全绿，并演练 `./bin/veda assemble --dry-run`（或 `./bin/veda assemble --full` 生成 `dist/veda-<ver>-linux-x86_64.tar.gz`、`dist/veda-<ver>-tools-linux-x86_64.tar.gz` 与 `dist/SHA256SUMS`）。
 5. 将带时间戳与提交 SHA 的不可变验收证据固化至 `evidence/v<ver>/AC-MATRIX.md`（严禁覆盖历史批次）。
-6. 通过 PR 将 `release/v<ver>` 合入 `main`（merge commit），在 `main` 上打 annotated tag 并推送以触发 `.github/workflows/release.yml`：
+6. 通过 PR 将 `release/v<ver>` 合入 `main`（merge commit），在 `main` 上打 annotated tag 并推送以触发 `.github/workflows/release.yml`（自动完成全门禁、双包构建、干净环境验收并向 GitHub Release 上传 `veda-<ver>-linux-x86_64.tar.gz`、`veda-<ver>-tools-linux-x86_64.tar.gz` 与 `SHA256SUMS`）：
    ```bash
    git switch main && git pull --ff-only
    git tag -a v0.1.0 -m "VEDA 0.1.0 — Turnkey VPlatform + CI-VeriCore EDA suite"

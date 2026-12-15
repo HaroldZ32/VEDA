@@ -17,8 +17,8 @@
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-38BDF8?style=flat-square" alt="License: MIT"/></a>
-  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-dev%40b52c942_(v0.1.0)-0284C7?style=flat-square" alt="VPlatform dev"/></a>
-  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/CI--VeriCore-dev%405162946_(v0.1.1)-059669?style=flat-square" alt="CI-VeriCore dev"/></a>
+  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-v0.1.1_(fe6afa7)-0284C7?style=flat-square" alt="VPlatform v0.1.1"/></a>
+  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/CI--VeriCore-v0.1.2_(e66e3d1)-059669?style=flat-square" alt="CI-VeriCore v0.1.2"/></a>
   <a href="./docs/zh-CN/01-capabilities-and-workflows.md"><img src="https://img.shields.io/badge/RTL_Analysis-68_Rules_%2B_Auto--Formal-F59E0B?style=flat-square" alt="68 条规则 + Auto-Formal"/></a>
   <a href="./docs/zh-CN/00-architecture-overview.md"><img src="https://img.shields.io/badge/IPC-Zero_TCP_Ports-8B5CF6?style=flat-square" alt="零端口 IPC"/></a>
   <a href="./docs/zh-CN/03-getting-started-and-deployment.md"><img src="https://img.shields.io/badge/Linux-CentOS_7.9%2B_x86__64-475569?style=flat-square" alt="Linux x86_64"/></a>
@@ -63,11 +63,11 @@
 ### 1. 硬件原生 `VEdit` 编辑器（Monaco + 跨层信号追踪 + 多编码保护）
 - **离线 Monaco + TextMate / Oniguruma 语法高亮**：随包内嵌完整 Verilog / SystemVerilog 语法规则，支持结合当前工程宏与本地定义自动灰化未生效条件编译分支（`ifdef` / `ifndef`）。
 - **一键追踪信号驱动与负载**：快捷键 `Alt+Shift+D` / `Alt+Shift+L`（或右键标识符）直接沿引擎连通图追踪信号驱动源与负载端（自动跨例化展开最多 64 个实例并高亮定位）。
-- **面向芯片工程师的极致手感**：列块选择（`Shift+Alt+拖动`）、多行行尾光标（`Shift+Alt+I`）、带全量预览的缓冲区查找替换、自定义快捷键、任意双文件可视对比（`Compare With...`）、跟随光标所在模块的 `Problems` 面板（`Ctrl+Shift+M`）、中英文混排 UTF-8/UTF-16 零偏移双坐标，以及防乱码的多编码无损读写（`Reopen as` / `Save as`）。
+- **面向芯片工程师的极致手感**：支持编辑器分屏、统一插件与 `VEdit` 偏好设置、列块选择（`Shift+Alt+拖动`）、多行行尾光标（`Shift+Alt+I`）、带全量预览的缓冲区查找替换、自定义快捷键、任意双文件可视对比（`Compare With...`）、跟随光标所在模块的 `Problems` 面板（`Ctrl+Shift+M`）、中英文混排 UTF-8/UTF-16 零偏移双坐标，以及带外部修改冲突检测的多编码无损读写（`Reopen as` / `Save as`）。
 
 ### 2. 亚秒级增量 RTL Lint 与原生 LSP 3.17（`CI-VeriCore`）
 - **Rust + C++20 `libslang` v12.2 混合内核**：支持 IEEE 1800-2023 SystemVerilog / Verilog 与内置纯 Rust VHDL-2008 解析，内置 **68 条 L1–L4 规则**（代码风格、位宽匹配、锁存器、多驱动、跨层次组合环、时钟复位域、FSM 死锁与越界检查）。
-- **四层增量分析引擎（Tier 0–3）**：Tier 0 单文件秒检、Tier 1 模块内增量复用、Tier 2 依赖 DAG 接口传播、Tier 3 异步形式化任务，在千级文件 SoC 工程下依然保持流畅 IDE 响应。
+- **四层增量分析引擎（Tier 0–3）与可配置规则集**：Tier 0 单文件秒检、Tier 1 模块内增量复用、Tier 2 依赖 DAG 接口传播、Tier 3 异步形式化任务，并支持 `LINT_RTL` / `LINT_RTL_ENHANCED` / `LINT_FUNCTIONAL_RTL` 可配置规则集与后台工程分析任务，在千级文件 SoC 工程下依然保持流畅 IDE 响应。
 - **真正贴合大规模 SoC 与商业流程实战**：
   - **直接共用 SpyGlass `.f` / `-F` filelist**：遇到二进制、非法 UTF-8 或加密 IP 源码自动触发 `VC-L1-SOURCE-SKIPPED` 告警并继续分析全芯片其余 RTL；在编辑器保存同路径明文 Stub 后**自动重新展开父模块并清除失效告警**。
   - **工艺库、约束与层次化签核**：支持将 Foundry Liberty `.lib` 预编译为高性能二进制 `.libdb`；解析 SGDC / SDC 时钟、复位、常量模式与黑盒声明；支持 `.vcilm` 子系统抽象导出与顶层集成（保留位级穿透矩阵并自动晋升 Block → Top Waiver）；支持 `vericore-cli baseline-diff` 与 SpyGlass `moresimple.rpt`、SARIF 或 CSV 报告差分对拍。
@@ -82,7 +82,7 @@
 - **极速 `wellen` 波形引擎 + 三窗信号值反标**：内置纯 Rust `wellen` 亚秒级索引 GB 级 VCD / FST / GHW 波形，通过零端口二进制通道流式传输 `< 32 KB` 视口 LOD 帧。拖动波形游标时，**同步将当前拍的 `0/1/X/Z` 真实信号值实时反标到 RTL 源码（`VEdit`）与原理图（`Schematic`）**；同时兼容外部 **Surfer WCP** 联动，并内置 `veda-fsdb-bridge` 无缝对接宿主 **`.fsdb`** 波形。
 
 ### 5. 内置 Git + 可视化 SVN 三方合并与线性时间 RE2 搜索
-- **工业级 Git & Subversion（`VCS`）**：读写分离白名单闸门保护的异步 Git / SVN 面板，支持历史版本对比、对齐斜线视觉 Diff、按块双向复制编辑，以及 **三栏可视化 SVN 冲突合并**（远端 | 结果 | 本机，支持 `From base`、`L+R` / `R+L`、`Keep edit`、`Save result`、`Mark resolved`），无编辑器时自动降级保留补丁视图。
+- **工业级 Git & Subversion（`VCS`）**：读写分离白名单闸门保护的异步 Git / SVN 面板，支持选择性提交与版本历史浏览、历史版本对比、对齐斜线视觉 Diff、按块双向复制编辑，以及 **三栏可视化 SVN 冲突合并**（远端 | 结果 | 本机，支持 `From base`、`L+R` / `R+L`、`Keep edit`、`Save result`、`Mark resolved`），无编辑器时自动降级保留补丁视图。
 - **多 Target 工程与 RE2 全局搜索**：在 `vplatform.toml` 统一管理 `lint`、`sim` 等多套 Target、共享/专属 `.f` 与库搜索路径（主题/字号/VNC Crisp 随个人工作台自动持久化）；内置线性复杂度 RE2 全工程搜索与校验原子替换。
 
 ### 6. 零端口高兼容 Linux 便携运行时（免 root / 免 FUSE 直跑 CentOS 7.9+）
@@ -271,8 +271,8 @@ VEDA/
 ├── assets/logo/                 # VEDA 矢量 SVG、PNG 与 ICO 图标
 ├── bin/veda                     # 统一命令行入口
 ├── components/
-│   ├── VPlatform/               # Git 子模块：VPlatform dev（v0.1.0）
-│   └── CI-VeriCore/             # Git 子模块：CI-VeriCore dev（v0.1.1）
+│   ├── VPlatform/               # Git 子模块：VPlatform v0.1.1（fe6afa7）
+│   └── CI-VeriCore/             # Git 子模块：CI-VeriCore v0.1.2（e66e3d1）
 ├── configs/
 │   ├── veda.example.toml        # 多 Target 工程配置示例
 │   └── profiles/                # 工作台场景配置（rtl-dev、lint-signoff、sim-debug、headless-host）

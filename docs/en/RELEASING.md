@@ -27,16 +27,16 @@ Allowed types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`,
 
 ---
 
-## 3. Promoting Upstream `VPlatform` / `CI-VeriCore` `dev` Commits
+## 3. Promoting Upstream `VPlatform` / `CI-VeriCore` Commits & Releases
 
 1. Create a branch off `dev`: `git switch -c chore/bump-submodules dev`.
-2. Update the target submodule commit cleanly (never edit inside submodules directly):
+2. Update the target submodule commit cleanly (never edit inside submodules directly; official `release/v<ver>` promotions pin official upstream release tag commits on `main`):
    ```bash
-   git -C components/VPlatform fetch origin dev
-   git -C components/VPlatform checkout --detach FETCH_HEAD
+   git -C components/VPlatform fetch origin --tags main
+   git -C components/VPlatform checkout --detach <tag-or-commit-sha>
    ```
-3. Update the matching commit SHA, version, and any upstream SHA-256 digests in `manifests/versions.env` and `manifests/components.toml`.
-4. Run `bash scripts/gates.sh --job all` — `tests/integrator.test.mjs` verifies exact upstream contract & SHA-256 parity.
+3. Update the matching branch, commit SHA, version, and any upstream SHA-256 digests in `.gitmodules`, `manifests/versions.env`, and `manifests/components.toml`.
+4. Run `bash scripts/gates.sh --job all` — `tests/integrator.test.mjs` verifies exact upstream version, contract, and SHA-256 parity.
 5. Commit explicit paths and open a PR into `dev`.
 
 ---
@@ -48,7 +48,7 @@ Allowed types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`,
 3. Ensure `package.json`, `manifests/versions.env` (`VEDA_VERSION`), and `manifests/components.toml` (`[suite].version`) match `<ver>`.
 4. Run `bash scripts/gates.sh --job all` until 100% green and rehearse `./bin/veda assemble --dry-run` (or `./bin/veda assemble --full` producing `dist/veda-<ver>-linux-x86_64.tar.gz`, `dist/veda-<ver>-tools-linux-x86_64.tar.gz`, and `dist/SHA256SUMS`).
 5. Record immutable release verification evidence under `evidence/v<ver>/AC-MATRIX.md` (with timestamp and commit SHA; never overwrite an earlier batch).
-6. Merge `release/v<ver>` into `main` via PR (merge commit), tag `main` with an annotated tag, and push the tag to trigger `.github/workflows/release.yml`:
+6. Merge `release/v<ver>` into `main` via PR (merge commit), tag `main` with an annotated tag, and push the tag to trigger `.github/workflows/release.yml` (which builds, clean-room verifies, and attaches `veda-<ver>-linux-x86_64.tar.gz`, `veda-<ver>-tools-linux-x86_64.tar.gz`, and `SHA256SUMS` to the GitHub Release):
    ```bash
    git switch main && git pull --ff-only
    git tag -a v0.1.0 -m "VEDA 0.1.0 — Turnkey VPlatform + CI-VeriCore EDA suite"

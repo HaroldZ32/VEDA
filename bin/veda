@@ -41,19 +41,19 @@ cmd_sync() {
     if [[ "${check_only}" -eq 1 ]]; then
         local bad=0
         if [[ "${vp_sha}" != "${VPLATFORM_COMMIT_SHA}" ]]; then
-            echo "error: components/VPlatform at '${vp_sha}', expected pinned dev '${VPLATFORM_COMMIT_SHA}'" >&2
+            echo "error: components/VPlatform at '${vp_sha}', expected pinned ${VPLATFORM_BRANCH} (v${VPLATFORM_VERSION}) '${VPLATFORM_COMMIT_SHA}'" >&2
             bad=1
         fi
         if [[ "${vc_sha}" != "${VERICORE_COMMIT_SHA}" ]]; then
-            echo "error: components/CI-VeriCore at '${vc_sha}', expected pinned dev '${VERICORE_COMMIT_SHA}'" >&2
+            echo "error: components/CI-VeriCore at '${vc_sha}', expected pinned ${VERICORE_BRANCH} (v${VERICORE_VERSION}) '${VERICORE_COMMIT_SHA}'" >&2
             bad=1
         fi
         if [[ "${bad}" -ne 0 ]]; then
             return 1
         fi
         echo "submodules sync OK:"
-        echo "  VPlatform   dev @ ${vp_sha}"
-        echo "  CI-VeriCore dev @ ${vc_sha}"
+        echo "  VPlatform   v${VPLATFORM_VERSION} (${VPLATFORM_BRANCH} @ ${vp_sha})"
+        echo "  CI-VeriCore v${VERICORE_VERSION} (${VERICORE_BRANCH} @ ${vc_sha})"
         return 0
     fi
 

@@ -10,8 +10,8 @@
 
 | Component | Upstream Repository | License | Notes |
 | :--- | :--- | :--- | :--- |
-| **VPlatform** (`v0.1.0`) | `https://github.com/HaroldZ32/VPlatform` | `MIT` | See [`components/VPlatform/THIRD_PARTY_NOTICES.md`](./components/VPlatform/THIRD_PARTY_NOTICES.md) for Rust, TypeScript, Electron `v33.4.11` / Chromium, and Linux runtime library notices |
-| **CI-VeriCore** (`v0.1.1`) | `https://github.com/HaroldZ32/CI-VeriCore` | `LGPL-2.1-only` | Standalone executable (`vericore-cli`), replaceable via `VPLATFORM_VERICORE_BIN` |
+| **VPlatform** (`v0.1.1`) | `https://github.com/HaroldZ32/VPlatform` | `MIT` | See [`components/VPlatform/THIRD_PARTY_NOTICES.md`](./components/VPlatform/THIRD_PARTY_NOTICES.md) for Rust, TypeScript, Electron `v33.4.11` / Chromium, and Linux runtime library notices |
+| **CI-VeriCore** (`v0.1.2`) | `https://github.com/HaroldZ32/CI-VeriCore` | `LGPL-2.1-only` | Standalone executable (`vericore-cli`), replaceable via `VPLATFORM_VERICORE_BIN` |
 
 ---
 
@@ -33,5 +33,5 @@
 | `vericore-vhdl-worker` | External JSON VHDL worker | `MIT OR Apache-2.0` | External JSON VHDL subprocess (`VERICORE_VHDL_WORKER`) |
 | `surfer` | Surfer Project | `MPL-2.0` | External WCP waveform viewer (`VEDA_SURFER_BIN`) |
 | `svn` / `ssh` | Apache Subversion / OpenSSH | `Apache-2.0` / `BSD-2-Clause` | Host OS CLI invoked in `HostCleanEnv` |
-| `ghdl` / `git` | GHDL / Git | `GPL-2.0-or-later` / `GPL-2.0-only` | Local / host CLI only (not bundled in default archives) |
+| `ghdl` / `git` | GHDL / Git | `GPL-2.0-or-later` / `GPL-2.0-only` | `ghdl`: omitted from lightweight Core archive (optional Tools Overlay Pack or local CLI); `git`: host CLI in `HostCleanEnv` |
 | Host Commercial EDA | Synopsys / Cadence / Siemens / IBM | `Proprietary` | Host-installed tools invoked in `HostCleanEnv` (not redistributed) |

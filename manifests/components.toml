@@ -11,7 +11,7 @@ architecture = "turnkey-eda-suite"
 description = "Turnkey RTL workbench, incremental static signoff, auto-formal verification, and waveform debug suite"
 
 # =============================================================================
-# Core Integrated Submodules (dev baseline)
+# Core Integrated Submodules (official releases)
 # =============================================================================
 
 [[submodules]]
@@ -19,9 +19,9 @@ id = "vplatform"
 name = "VPlatform"
 path = "components/VPlatform"
 url = "https://github.com/HaroldZ32/VPlatform.git"
-branch = "dev"
-commit = "b52c9422ed2610fd04aa138e532bfa2801adc4ec"
-version = "0.1.0"
+branch = "main"
+commit = "fe6afa7b9cdbcc552af43ad0a18af26950c63ff8"
+version = "0.1.1"
 spdx_license = "MIT"
 mount_scope = "core-submodule"
 coupling_mode = "os-subprocess"
@@ -32,9 +32,9 @@ id = "ci-vericore"
 name = "CI-VeriCore"
 path = "components/CI-VeriCore"
 url = "https://github.com/HaroldZ32/CI-VeriCore.git"
-branch = "dev"
-commit = "5162946ec36b2fd4e7237a26a021b29c5cfafd08"
-version = "0.1.1"
+branch = "main"
+commit = "e66e3d179bbf31e0a980b11e2cdf091697cc29e1"
+version = "0.1.2"
 spdx_license = "LGPL-2.1-only"
 mount_scope = "engine-daemon"
 coupling_mode = "os-subprocess"

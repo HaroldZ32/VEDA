@@ -10,8 +10,8 @@
 
 | 组件 | 上游仓库 | 许可协议 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **VPlatform**（`v0.1.0`） | `https://github.com/HaroldZ32/VPlatform` | `MIT` | Rust、TypeScript、Electron `v33.4.11` / Chromium 及 Linux 运行时系统库声明见 [`components/VPlatform/THIRD_PARTY_NOTICES.md`](./components/VPlatform/THIRD_PARTY_NOTICES.md) |
-| **CI-VeriCore**（`v0.1.1`） | `https://github.com/HaroldZ32/CI-VeriCore` | `LGPL-2.1-only` | 独立可执行程序（`vericore-cli`），支持通过 `VPLATFORM_VERICORE_BIN` 指定或替换 |
+| **VPlatform**（`v0.1.1`） | `https://github.com/HaroldZ32/VPlatform` | `MIT` | Rust、TypeScript、Electron `v33.4.11` / Chromium 及 Linux 运行时系统库声明见 [`components/VPlatform/THIRD_PARTY_NOTICES.md`](./components/VPlatform/THIRD_PARTY_NOTICES.md) |
+| **CI-VeriCore**（`v0.1.2`） | `https://github.com/HaroldZ32/CI-VeriCore` | `LGPL-2.1-only` | 独立可执行程序（`vericore-cli`），支持通过 `VPLATFORM_VERICORE_BIN` 指定或替换 |
 
 ---
 
@@ -33,5 +33,5 @@
 | `vericore-vhdl-worker` | 外部 JSON VHDL Worker | `MIT OR Apache-2.0` | 外部 JSON VHDL 子进程（`VERICORE_VHDL_WORKER`） |
 | `surfer` | Surfer Project | `MPL-2.0` | 外部 WCP 波形查看器（`VEDA_SURFER_BIN`） |
 | `svn` / `ssh` | Apache Subversion / OpenSSH | `Apache-2.0` / `BSD-2-Clause` | 宿主 OS 命令行（`HostCleanEnv`） |
-| `ghdl` / `git` | GHDL / Git | `GPL-2.0-or-later` / `GPL-2.0-only` | 仅本地 / 宿主调用（不随默认归档打包） |
+| `ghdl` / `git` | GHDL / Git | `GPL-2.0-or-later` / `GPL-2.0-only` | `ghdl` 不进入轻量核心包，仅通过独立可选增强工具扩展包或本机 CLI 调用；`git` 在 `HostCleanEnv` 中调用宿主 CLI |
 | 宿主商业 EDA | Synopsys / Cadence / Siemens / IBM | `Proprietary` | 在 `HostCleanEnv` 中调用本机商业工具（不包含或再分发） |

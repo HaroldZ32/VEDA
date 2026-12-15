@@ -8,8 +8,8 @@
 ## 1. 套件总体架构
 
 **VEDA** 将两套高度互补的核心工程软件与配套增强工具链打包为开箱即用的完整套件：
-1. **[`VPlatform`](../../components/VPlatform)**（`dev` @ `b52c9422ed26`，`v0.1.0`）—— 基于 `Cordis` + `Dockview` 的微内核工作台（Monaco `VEdit`、`ChipInsight`、`Schematic`、`Waveform`、Git/SVN 三方合并、RE2 `Search`、`xterm.js` `Terminal`、`AI Fixer`、`FIM`）、零端口 `vplatform-host` Rust 宿主监管器与免 FUSE 高版本 Linux 私有运行时。
-2. **[`CI-VeriCore`](../../components/CI-VeriCore)**（`dev` @ `5162946ec36b`，`v0.1.1`）—— Rust + C++20 `libslang` v12.2 增量 RTL Lint（68 条规则）、原生 LSP 3.17、层次树、Graph-RCA、`.vcw.toml` Waiver、`.libdb`、`.vcilm`、VHDL-2008 与 Tier-3 Auto-Formal 引擎（`vericore-cli` / `vericore-daemon`）。
+1. **[`VPlatform`](../../components/VPlatform)**（`v0.1.1` @ `fe6afa7b9cdb`）—— 基于 `Cordis` + `Dockview` 的微内核工作台（Monaco `VEdit`、`ChipInsight`、`Schematic`、`Waveform`、Git/SVN 三方合并、RE2 `Search`、`xterm.js` `Terminal`、`AI Fixer`、`FIM`）、零端口 `vplatform-host` Rust 宿主监管器与免 FUSE 高版本 Linux 私有运行时。
+2. **[`CI-VeriCore`](../../components/CI-VeriCore)**（`v0.1.2` @ `e66e3d179bbf`）—— Rust + C++20 `libslang` v12.2 增量 RTL Lint（68 条规则）、原生 LSP 3.17、层次树、Graph-RCA、`.vcw.toml` Waiver、`.libdb`、`.vcilm`、VHDL-2008 与 Tier-3 Auto-Formal 引擎（`vericore-cli` / `vericore-daemon`）。
 
 通过 UI 编排平面（TypeScript）与数据计算平面（纯 Rust 宿主 + `CI-VeriCore` 守护进程 + `wellen` 波形数据面）的物理分离，在千万门级 SoC 与数十 GB 波形场景下杜绝 V8 内存膨胀与界面卡顿。
 

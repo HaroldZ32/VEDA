@@ -64,7 +64,7 @@ function createRpcClient(cmd, args, env) {
   };
 }
 
-test('manifests/versions.env and components.toml match real VPlatform and CI-VeriCore dev source contracts verbatim', () => {
+test('manifests/versions.env and components.toml match real VPlatform and CI-VeriCore source contracts verbatim', () => {
   const vedaVersions = parseVersionsEnv(path.join(REPO_ROOT, 'manifests', 'versions.env'));
   const vpVersions = parseVersionsEnv(
     path.join(REPO_ROOT, 'components', 'VPlatform', 'scripts', 'versions.env'),
@@ -72,7 +72,18 @@ test('manifests/versions.env and components.toml match real VPlatform and CI-Ver
   const vcVersions = parseVersionsEnv(
     path.join(REPO_ROOT, 'components', 'CI-VeriCore', 'scripts', 'versions.env'),
   );
+  const vpPkg = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, 'components', 'VPlatform', 'package.json'), 'utf8'),
+  );
+  const vcCargoToml = fs.readFileSync(
+    path.join(REPO_ROOT, 'components', 'CI-VeriCore', 'Cargo.toml'),
+    'utf8',
+  );
+  const vcCargoVersionMatch = /^version\s*=\s*"([^"]+)"/m.exec(vcCargoToml);
+  assert.ok(vcCargoVersionMatch, 'CI-VeriCore/Cargo.toml must declare workspace version');
 
+  assert.equal(vedaVersions.VPLATFORM_VERSION, vpPkg.version);
+  assert.equal(vedaVersions.VERICORE_VERSION, vcCargoVersionMatch[1]);
   assert.equal(vedaVersions.VPLATFORM_ELECTRON_VERSION, vpVersions.VPLATFORM_ELECTRON_VERSION);
   assert.equal(
     vedaVersions.VPLATFORM_ELECTRON_LINUX_X64_SHA256,
@@ -123,8 +134,19 @@ test('manifests/versions.env and components.toml match real VPlatform and CI-Ver
   }
 
   const manifest = parseTomlFile(path.join(REPO_ROOT, 'manifests', 'components.toml'));
+  assert.equal(manifest.suite.version, vedaVersions.VEDA_VERSION);
   assert.equal(manifest.submodules.length, 2);
   assert.equal(manifest.tools.length, 16);
+
+  const vpSub = manifest.submodules.find((s) => s.id === 'vplatform');
+  const vcSub = manifest.submodules.find((s) => s.id === 'ci-vericore');
+  assert.ok(vpSub && vcSub);
+  assert.equal(vpSub.branch, vedaVersions.VPLATFORM_BRANCH);
+  assert.equal(vpSub.commit, vedaVersions.VPLATFORM_COMMIT_SHA);
+  assert.equal(vpSub.version, vedaVersions.VPLATFORM_VERSION);
+  assert.equal(vcSub.branch, vedaVersions.VERICORE_BRANCH);
+  assert.equal(vcSub.commit, vedaVersions.VERICORE_COMMIT_SHA);
+  assert.equal(vcSub.version, vedaVersions.VERICORE_VERSION);
 });
 
 test('tools/wrappers/veda-fsdb-bridge implements VPlatform SubprocessWaveBackend Content-Length JSON-RPC 2.0 protocol', async () => {

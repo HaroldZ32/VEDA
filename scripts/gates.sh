@@ -129,7 +129,7 @@ run_static_lint() {
 }
 
 run_submodules() {
-    echo "==> [gate: submodules] verify dev SHA pins and clean submodule trees"
+    echo "==> [gate: submodules] verify pinned submodule SHAs and clean submodule trees"
     bash "${REPO_ROOT}/bin/veda" sync --check
 
     for sub in components/VPlatform components/CI-VeriCore; do
