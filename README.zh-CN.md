@@ -17,7 +17,7 @@
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT_(Integrator)-38BDF8?style=flat-square" alt="License: MIT"/></a>
-  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-dev%40dc363fe_(v0.1.0)-0284C7?style=flat-square" alt="VPlatform dev"/></a>
+  <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/VPlatform-dev%40b52c942_(v0.1.0)-0284C7?style=flat-square" alt="VPlatform dev"/></a>
   <a href="./manifests/versions.env"><img src="https://img.shields.io/badge/CI--VeriCore-dev%405162946_(v0.1.1)-059669?style=flat-square" alt="CI-VeriCore dev"/></a>
   <a href="./docs/zh-CN/01-license-isolation-and-compliance.md"><img src="https://img.shields.io/badge/Isolation-4--Tier_OS_Process-F59E0B?style=flat-square" alt="四级协议隔离"/></a>
   <a href="./docs/zh-CN/00-architecture-overview.md"><img src="https://img.shields.io/badge/IPC-Zero_TCP_Ports-8B5CF6?style=flat-square" alt="零端口 IPC"/></a>
@@ -66,7 +66,7 @@
 - **周边增强工具** 同时涵盖 **MIT / Apache-2.0 / ISC / BSD**、**LGPL / MPL**、**GPL-2.0+** 及 **商业闭源 EDA**（`VCS`、`Verdi`、`fsdb2vcd`、`SpyGlass`、`Xcelium`、`LSF`）。
 
 **`VEDA`** 明确自身定位为 **MIT 许可的纯集成器与进程隔离发行版编排工程（Turnkey Integrator）**，彻底解决上述难题：
-- 通过 Git 子模块精确锁定 **`VPlatform`**（`dev` @ `dc363fe`）与 **`CI-VeriCore`**（`dev` @ `5162946`）最新 `dev` 基线；
+- 通过 Git 子模块精确锁定 **`VPlatform`**（`dev` @ `b52c942`）与 **`CI-VeriCore`**（`dev` @ `5162946`）最新 `dev` 基线；
 - 将 `VPlatform` 与 `CI-VeriCore` 当前源码中**真正支持调用的全部 16 项第三方增强工具与运行时**统一挂载打通，**绝不生造不存在的占位插件**；
 - 通过 **OS 进程边界** + **双执行环境隔离（`PlatformBundledEnv` vs `HostCleanEnv`）** + **自动化四级协议隔离门禁**，在“纯粹聚合（Mere Aggregation）”法律与工程边界内实现零协议传染。
 
@@ -81,7 +81,7 @@
 flowchart TB
     subgraph VEDA["VEDA 纯集成器编排层（MIT · 零 Copyleft 链接）"]
       CLI["bin/veda 统一编排器<br/>doctor · sync · env · fetch-tools · assemble"]
-      VP["components/VPlatform（MIT · dev@dc363fe）<br/>Cordis 微内核 · 10 个内置插件 · vp-plugin-vericore<br/>零端口 vplatform-host · 高版本 Linux 私有运行时"]
+      VP["components/VPlatform（MIT · dev@b52c942）<br/>Cordis 微内核 · 10 个内置插件 · vp-plugin-vericore<br/>零端口 vplatform-host · 高版本 Linux 私有运行时"]
       FSDB["tools/wrappers/veda-fsdb-bridge（MIT）<br/>净室 SubprocessWaveBackend JSON-RPC 桥"]
     end
 
@@ -134,7 +134,7 @@ flowchart TB
 
 | 核心组件 | 子模块路径 | 分支与锁定提交 | 版本 | 许可协议 | 在 VEDA 中的角色 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **[VPlatform](./components/VPlatform)** | `components/VPlatform` | `dev` @ `dc363fe453f8` | `0.1.0` | `MIT` | 引擎中立 Cordis + Dockview 工作台、10 个内置插件（`workspace`、`vedit`、`chipinsight`、`schematic`、`waveform`、`vcs`、`search`、`terminal`、`ai-fixer`、`fim`）、`vp-plugin-vericore` 适配层、零端口 `vplatform-host` 与高版本 Linux 私有运行时 |
+| **[VPlatform](./components/VPlatform)** | `components/VPlatform` | `dev` @ `b52c9422ed26` | `0.1.0` | `MIT` | 引擎中立 Cordis + Dockview 工作台、10 个内置插件（`workspace`、`vedit`、`chipinsight`、`schematic`、`waveform`、`vcs`、`search`、`terminal`、`ai-fixer`、`fim`）、`vp-plugin-vericore` 适配层、零端口 `vplatform-host` 与高版本 Linux 私有运行时 |
 | **[CI-VeriCore](./components/CI-VeriCore)** | `components/CI-VeriCore` | `dev` @ `5162946ec36b` | `0.1.1` | `LGPL-2.1-only` | 增量 RTL Lint（68 条 L1–L4 规则）、原生 LSP 3.17、层次树、Graph-RCA、`.vcw.toml` Waiver、`.libdb`、`.vcilm`、内置纯 Rust VHDL-2008 解析器与 Tier-3 Auto-Formal 引擎（`vericore-cli` / `vericore-daemon`） |
 | **[veda-fsdb-bridge](./tools/wrappers/veda-fsdb-bridge)** | `tools/wrappers/veda-fsdb-bridge` | 内置脚本 | `0.1.0` | `MIT` | 净室 `SubprocessWaveBackend` JSON-RPC 2.0 桥接器，在 `HostCleanEnv` 中连接 `VPlatform/crates/vp-wave` 与宿主 `fsdb2vcd`（并原生支持 `.vcd` 回归） |
 
@@ -280,7 +280,7 @@ VEDA 全部文档均维持严格的 **1:1 中英双语对称**（由 `scripts/ch
 
 ## 演进路线与外部插件扩展槽
 
-- **`dev` v0.1.0（当前初版）**：锁定集成 `VPlatform` `dev@dc363fe` + `CI-VeriCore` `dev@5162946` + 全部 16 项真实第三方增强工具挂载 + 净室 `veda-fsdb-bridge` + 四级协议隔离与双语文档门禁。
+- **`dev` v0.1.0（当前初版）**：锁定集成 `VPlatform` `dev@b52c942` + `CI-VeriCore` `dev@5162946` + 全部 16 项真实第三方增强工具挂载 + 净室 `veda-fsdb-bridge` + 四级协议隔离与双语文档门禁。
 - **后续独立外部扩展插件生态（按需演进）**：`VPlatform` 已具备三级离线插件发现能力（`$VP_ROOT/plugins/`、企业只读共享 NFS `$VPLATFORM_PLUGIN_PATH`、`~/.vplatform/plugins/`），待后续独立仓库完成 Scala HDL 或 Python `cocotb` 等外挂插件后即可零重编直接放入扩展槽挂载，本工程不提前生造未落地插件。
 
 ---

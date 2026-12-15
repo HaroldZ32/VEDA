@@ -8,7 +8,7 @@
 ## 1. 工程定位与核心职责
 
 **VEDA** 是采用 **MIT 许可的开箱即用 EDA 集成器与发行版编排工程（Turnkey Integrator）**，负责将以下三层有机聚合：
-1. **[`VPlatform`](../../components/VPlatform)**（`MIT`，`dev` @ `dc363fe453f8`，`v0.1.0`）—— 引擎中立 `Cordis` + `Dockview` 微内核工作台、零端口 `vplatform-host` Rust 宿主、10 个内置 UI/数据插件、MIT `vp-plugin-vericore` 适配层以及免 FUSE 高版本 Linux 私有运行时；
+1. **[`VPlatform`](../../components/VPlatform)**（`MIT`，`dev` @ `b52c9422ed26`，`v0.1.0`）—— 引擎中立 `Cordis` + `Dockview` 微内核工作台、零端口 `vplatform-host` Rust 宿主、10 个内置 UI/数据插件、MIT `vp-plugin-vericore` 适配层以及免 FUSE 高版本 Linux 私有运行时；
 2. **[`CI-VeriCore`](../../components/CI-VeriCore)**（`LGPL-2.1-only`，`dev` @ `5162946ec36b`，`v0.1.1`）—— 无头增量 SystemVerilog / Verilog / VHDL-2008 RTL Lint（68 条规则）、原生 LSP 3.17、层次树、Graph-RCA、`.vcw.toml` Waiver、`.libdb`、`.vcilm` 与 Tier-3 Auto-Formal 引擎（`vericore-cli` / `vericore-daemon`）；
 3. **全部 16 项真实第三方增强工具与运行时** —— 覆盖 `VPlatform` 与 `CI-VeriCore` 当前源码中已经真实实现调用接口的所有格式化工具、形式化前端与求解器、VHDL Worker、桌面运行时、版本控制/SSH、波形联动及商业宿主桥接。
 
