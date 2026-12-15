@@ -1,7 +1,5 @@
 # AGENT.md
 
-> [**English**](./AGENT.md) | [**简体中文**](./AGENT.zh-CN.md)
-
 Operating instructions for any AI agent or contributor working in **`VEDA`**.
 
 > **Repository boundary**: `VEDA` packages [`VPlatform`](./components/VPlatform) (micro-kernel EDA workbench, Monaco `VEdit`, `ChipInsight`, `Schematic`, `Waveform`, Git/SVN 3-way merge, RE2 `Search`, `Terminal`, `AI Fixer`, zero-port Rust host, and CentOS 7.9+ private runtime), [`CI-VeriCore`](./components/CI-VeriCore) (incremental 68-rule RTL Lint / native LSP 3.17 / Tier-3 Auto-Formal engine), `tools/wrappers/veda-fsdb-bridge`, and 16 supported external enhancement tool mounts into one turnkey suite. All engines and external tools communicate strictly across OS process boundaries without direct static/FFI linkage into `VEDA`. Do not fabricate placeholder plugins inside `VEDA`.

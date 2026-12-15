@@ -302,7 +302,7 @@ VEDA/
 | **快速上手与 CentOS 7.9 部署** | [docs/en/03-getting-started-and-deployment.md](./docs/en/03-getting-started-and-deployment.md) | [docs/zh-CN/03-getting-started-and-deployment.md](./docs/zh-CN/03-getting-started-and-deployment.md) |
 | **便携打包与 FSDB 波形桥接** | [docs/en/04-packaging-and-fsdb-bridge.md](./docs/en/04-packaging-and-fsdb-bridge.md) | [docs/zh-CN/04-packaging-and-fsdb-bridge.md](./docs/zh-CN/04-packaging-and-fsdb-bridge.md) |
 | **分支治理与发版指南** | [docs/en/RELEASING.md](./docs/en/RELEASING.md) | [docs/zh-CN/RELEASING.md](./docs/zh-CN/RELEASING.md) |
-| **协作规范与贡献指南** | [AGENT.md](./AGENT.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) | [AGENT.zh-CN.md](./AGENT.zh-CN.md) · [CONTRIBUTING.zh-CN.md](./CONTRIBUTING.zh-CN.md) |
+| **协作规范与贡献指南** | [AGENT.md](./AGENT.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) | [AGENT.md](./AGENT.md) · [CONTRIBUTING.zh-CN.md](./CONTRIBUTING.zh-CN.md) |
 
 ---
 

@@ -2,7 +2,7 @@
 
 > [**English**](./CONTRIBUTING.md) | [**简体中文**](./CONTRIBUTING.zh-CN.md)
 
-感谢参与 **`VEDA`** 贡献！发起 Pull Request 前请先阅读 [AGENT.zh-CN.md](./AGENT.zh-CN.md) 与 [docs/zh-CN/RELEASING.md](./docs/zh-CN/RELEASING.md)。
+感谢参与 **`VEDA`** 贡献！发起 Pull Request 前请先阅读 [AGENT.md](./AGENT.md) 与 [docs/zh-CN/RELEASING.md](./docs/zh-CN/RELEASING.md)。
 
 ---
 
