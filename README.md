@@ -302,7 +302,7 @@ VEDA/
 | **Quick Start & CentOS 7.9 Deployment** | [docs/en/03-getting-started-and-deployment.md](./docs/en/03-getting-started-and-deployment.md) | [docs/zh-CN/03-getting-started-and-deployment.md](./docs/zh-CN/03-getting-started-and-deployment.md) |
 | **Portable Packaging & FSDB Bridge** | [docs/en/04-packaging-and-fsdb-bridge.md](./docs/en/04-packaging-and-fsdb-bridge.md) | [docs/zh-CN/04-packaging-and-fsdb-bridge.md](./docs/zh-CN/04-packaging-and-fsdb-bridge.md) |
 | **Branching & Releasing** | [docs/en/RELEASING.md](./docs/en/RELEASING.md) | [docs/zh-CN/RELEASING.md](./docs/zh-CN/RELEASING.md) |
-| **Contributor & Agent Guide** | [AGENT.md](./AGENT.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) | [AGENT.zh-CN.md](./AGENT.zh-CN.md) · [CONTRIBUTING.zh-CN.md](./CONTRIBUTING.zh-CN.md) |
+| **Contributor & Agent Guide** | [AGENT.md](./AGENT.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) | [AGENT.md](./AGENT.md) · [CONTRIBUTING.zh-CN.md](./CONTRIBUTING.zh-CN.md) |
 
 ---
 

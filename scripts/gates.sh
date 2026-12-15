@@ -57,7 +57,6 @@ run_static_lint() {
         "README.md"
         "README.zh-CN.md"
         "AGENT.md"
-        "AGENT.zh-CN.md"
         "THIRD_PARTY_NOTICES.md"
         "THIRD_PARTY_NOTICES.zh-CN.md"
         "CONTRIBUTING.md"

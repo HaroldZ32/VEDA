@@ -18,7 +18,6 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 const ROOT_PAIRS = [
   ['README.md', 'README.zh-CN.md'],
-  ['AGENT.md', 'AGENT.zh-CN.md'],
   ['THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.zh-CN.md'],
   ['CONTRIBUTING.md', 'CONTRIBUTING.zh-CN.md'],
   ['CHANGELOG.md', 'CHANGELOG.zh-CN.md'],
@@ -131,6 +130,14 @@ function main() {
 
     checkLinks(enRel, enText, errors);
     checkLinks(zhRel, zhText, errors);
+  }
+
+  // Standalone English agent governance doc (not paired with a zh-CN translation)
+  const agentAbs = path.join(REPO_ROOT, 'AGENT.md');
+  if (!fs.existsSync(agentAbs) || fs.statSync(agentAbs).size === 0) {
+    errors.push('missing or empty doc: AGENT.md');
+  } else {
+    checkLinks('AGENT.md', fs.readFileSync(agentAbs, 'utf8'), errors);
   }
 
   if (errors.length > 0) {
