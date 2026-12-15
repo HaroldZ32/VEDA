@@ -289,44 +289,75 @@ export function buildReport(repoRoot = DEFAULT_ROOT, env = process.env) {
     };
   });
 
+  const hasExplicit = (key) => typeof env[key] === 'string' && env[key].trim().length > 0;
   const exportsMap = {
     VEDA_ROOT: repoRoot,
-    VEDA_FSDB_BRIDGE_BIN: isExecutable(fsdbBridge) ? fsdbBridge : '',
   };
-  if (vericoreEngine.available && vericoreEngine.resolved_path) {
-    exportsMap.VPLATFORM_VERICORE_BIN = vericoreEngine.resolved_path;
-  }
+  const setExport = (key, fallbackValue) => {
+    if (hasExplicit(key)) {
+      exportsMap[key] = env[key];
+    } else if (fallbackValue) {
+      exportsMap[key] = fallbackValue;
+    }
+  };
+
+  setExport('VEDA_FSDB_BRIDGE_BIN', isExecutable(fsdbBridge) ? fsdbBridge : '');
+  setExport(
+    'VPLATFORM_VERICORE_BIN',
+    vericoreEngine.available && vericoreEngine.resolved_path ? vericoreEngine.resolved_path : '',
+  );
+
   const permBin = path.join(packsRoot, 'permissive', 'bin');
-  if (fs.existsSync(permBin)) {
-    exportsMap.VERICORE_FORMATTER_DIR = permBin;
-    exportsMap.VERICORE_YOSYS_DIR = permBin;
-    exportsMap.VERICORE_FORMAL_SOLVER_DIR = permBin;
+  const permBinFallback = fs.existsSync(permBin) ? permBin : '';
+  if (hasExplicit('VERICORE_FORMATTER')) {
+    exportsMap.VERICORE_FORMATTER = env.VERICORE_FORMATTER;
+    if (hasExplicit('VERICORE_FORMATTER_DIR')) exportsMap.VERICORE_FORMATTER_DIR = env.VERICORE_FORMATTER_DIR;
+  } else {
+    setExport('VERICORE_FORMATTER_DIR', permBinFallback);
   }
+  if (hasExplicit('VERICORE_YOSYS')) {
+    exportsMap.VERICORE_YOSYS = env.VERICORE_YOSYS;
+    if (hasExplicit('VERICORE_YOSYS_DIR')) exportsMap.VERICORE_YOSYS_DIR = env.VERICORE_YOSYS_DIR;
+  } else {
+    setExport('VERICORE_YOSYS_DIR', permBinFallback);
+  }
+  if (hasExplicit('VERICORE_FORMAL_SOLVER')) {
+    exportsMap.VERICORE_FORMAL_SOLVER = env.VERICORE_FORMAL_SOLVER;
+    if (hasExplicit('VERICORE_FORMAL_SOLVER_DIR')) {
+      exportsMap.VERICORE_FORMAL_SOLVER_DIR = env.VERICORE_FORMAL_SOLVER_DIR;
+    }
+  } else {
+    setExport('VERICORE_FORMAL_SOLVER_DIR', permBinFallback);
+  }
+
   const yosysSlangSo = path.join(packsRoot, 'permissive', 'share', 'yosys', 'plugins', 'slang.so');
-  if (fs.existsSync(yosysSlangSo)) exportsMap.VERICORE_YOSYS_SLANG = '1';
+  setExport('VERICORE_YOSYS_SLANG', fs.existsSync(yosysSlangSo) ? '1' : '');
 
   const vhdlWorker = findInDirs([permBin], ['vericore-vhdl-worker', 'rust_hdl_worker']);
-  if (vhdlWorker) exportsMap.VERICORE_VHDL_WORKER = vhdlWorker;
+  setExport('VERICORE_VHDL_WORKER', vhdlWorker || '');
 
   const slangCache = path.join(packsRoot, 'slang');
-  if (fs.existsSync(slangCache)) exportsMap.VERICORE_SLANG_CACHE_DIR = slangCache;
+  setExport('VERICORE_SLANG_CACHE_DIR', fs.existsSync(slangCache) ? slangCache : '');
 
   const packedGhdl = findInDirs(
     [path.join(packsRoot, 'ghdl', 'bin'), path.join(packsRoot, 'oss-cad', 'bin')],
     ['ghdl'],
   );
   const localGhdl = findInDirs([localToolsDir], ['ghdl']);
-  if (packedGhdl) exportsMap.VERICORE_GHDL = packedGhdl;
-  else if (localGhdl) exportsMap.VERICORE_GHDL = localGhdl;
+  setExport('VERICORE_GHDL', packedGhdl || localGhdl || '');
 
   const packedSurfer = findInDirs([path.join(packsRoot, 'surfer', 'bin')], ['surfer']);
-  if (packedSurfer) exportsMap.VEDA_SURFER_BIN = packedSurfer;
+  setExport('VEDA_SURFER_BIN', packedSurfer || '');
 
   const elecBin = path.join(packsRoot, 'electron', 'electron');
-  if (isExecutable(elecBin)) exportsMap.VPLATFORM_ELECTRON_BIN = elecBin;
+  const explicitElecDirBin =
+    hasExplicit('VPLATFORM_ELECTRON_DIR') && isExecutable(path.join(env.VPLATFORM_ELECTRON_DIR, 'electron'))
+      ? path.join(env.VPLATFORM_ELECTRON_DIR, 'electron')
+      : '';
+  setExport('VPLATFORM_ELECTRON_BIN', explicitElecDirBin || (isExecutable(elecBin) ? elecBin : ''));
 
   const vplatformHost = path.join(repoRoot, 'components', 'VPlatform', 'target', 'release', 'vplatform-host');
-  if (isExecutable(vplatformHost)) exportsMap.VPLATFORM_HOST_BIN = vplatformHost;
+  setExport('VPLATFORM_HOST_BIN', isExecutable(vplatformHost) ? vplatformHost : '');
 
   return {
     suite: {
