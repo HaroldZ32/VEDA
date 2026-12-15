@@ -1,0 +1,57 @@
+# VEDA v0.1.0 Post-Review Verification Transcript
+# Branch: release/v0.1.0
+# Candidate Commit: b2d9c69b350dd0efd252e6cb8827ecdd31f34105
+# Timestamp (UTC): 2026-12-15T11:11:25Z
+# Host: Ubuntu 26.04.1 LTS (Linux 7.0.0-48-generic x86_64)
+# Toolchain: rustc 1.99.0 (b940084d7 2026-09-28), node v24.21.0, pnpm 12.16.1
+
+================================================================================
+$ GITHUB_BASE_REF=main bash scripts/gates.sh --job all
+================================================================================
+bash -n OK (4 scripts)
+brand assets OK (5 files verified)
+submodules sync OK:
+  VPlatform   v0.1.1 (main @ fe6afa7b9cdbcc552af43ad0a18af26950c63ff8)
+  CI-VeriCore v0.1.2 (main @ e66e3d179bbf31e0a980b11e2cdf091697cc29e1)
+manifest-audit OK (2 submodules, 16 tools verified, 4/4 negative-control self-tests passed)
+bilingual-docs OK (12 EN/zh-CN pairs verified, 0 broken links)
+integrator-test: 5/5 pass (including VCD bit-index / split-range / bit-slice & doctor env override regression tests)
+doctor --json verified OK (16 tools, 2 submodules)
+==> ALL VEDA GATES PASSED
+
+================================================================================
+$ ./bin/veda assemble --full --package-mode dual --no-download
+================================================================================
+veda-0.1.0-linux-x86_64.tar.gz: OK (144M)
+veda-0.1.0-tools-linux-x86_64.tar.gz: OK (249M)
+8dc9a4788e0e5f5ee6c286db9dffb62c687318cb0f493816406e1e3274bcc3e2  veda-0.1.0-linux-x86_64.tar.gz
+a898146b869db4f95a79764bc8a0cef75bc69b8abd99ebaf2f3ffc0589f343db  veda-0.1.0-tools-linux-x86_64.tar.gz
+
+================================================================================
+$ Clean-Room Two-Stage Unpack & Smoke Verification (env -i HOME=... PATH=/usr/bin:/bin)
+================================================================================
+==> [Stage 1/2] Core Portable Bundle clean-room check
+VEDA 0.1.0 (VPlatform 0.1.1@fe6afa7 + CI-VeriCore 0.1.2@e66e3d1)
+VP-SELFCHECK ok=1 version=0.1.1 pid=51 tcp_listeners=0 plugins_active=1 plugins_skipped=0 loader=/tmp/veda_v0_1_0_review_cleanroom/veda-0.1.0-linux-x86_64/runtime/ld-linux-x86-64.so.2 libc=/tmp/veda_v0_1_0_review_cleanroom/veda-0.1.0-linux-x86_64/runtime/lib/libc.so.6 clean_ld_library_path=
+VEDA Portable Bundle Tool Status (/tmp/veda_v0_1_0_review_cleanroom/veda-0.1.0-linux-x86_64)
+  [READY ] vericore-cli           68 rules registered (private glibc loader)
+  [READY ] veda-fsdb-bridge       veda-fsdb-bridge 0.1.0 (MIT clean-room SubprocessWaveBackend)
+  [ABSENT] verible-verilog-format .. surfer (12 optional enhancement tools)
+
+==> [Stage 2/2] Enhancement Tools Overlay Pack clean-room check
+VEDA Portable Bundle Tool Status (/tmp/veda_v0_1_0_review_cleanroom/veda-0.1.0-linux-x86_64)
+  [READY ] vericore-cli           68 rules registered (private glibc loader)
+  [READY ] veda-fsdb-bridge       veda-fsdb-bridge 0.1.0 (MIT clean-room SubprocessWaveBackend)
+  [READY ] verible-verilog-format Version	v0.0-4318-g18044dc8
+  [READY ] slang                  slang version 12.2.0+0
+  [READY ] yosys                  Yosys 0.71+245 (git sha1 db1aa28dd, Release, Clang /usr/bin/clang++ 21.1.8)
+  [READY ] yosys-slang            read_slang plugin verified
+  [READY ] yosys-smtbmc           yosys-smtbmc [options] <yosys_smt2_output>
+  [READY ] sby                    usage: sby [options] [<jobname>.sby [tasknames] | <dirname>]
+  [READY ] rIC3                   rIC3 1.5.2
+  [READY ] btormc                 usage: btormc [<option>...][<input>]
+  [READY ] bitwuzla               0.9.1
+  [READY ] z3                     Z3 version 4.15.5 - 64 bit
+  [READY ] ghdl                   GHDL 7.0.0-dev (6.0.0.r839.g0a56e7112.dirty) [Dunoon edition]
+  [READY ] surfer                 surfer 0.7.0 (git: v0.7.0-127-g1a00f3aa)
+==> POST-REVIEW CLEAN-ROOM VERIFICATION PASSED

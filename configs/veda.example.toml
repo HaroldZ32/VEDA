@@ -1,0 +1,33 @@
+# VEDA / VPlatform Workspace Configuration Example (`vplatform.toml`)
+# Place in your RTL / SoC project root and open via:
+#   ./veda --workspace /path/to/your/project/vplatform.toml
+# Note: Theme, font size, and VNC Crisp settings are stored automatically in your
+# personal workbench preferences and stay consistent across projects.
+
+[project]
+default_target = "lint"
+filelists = ["rtl/chip.f"]
+
+[targets.lint]
+kind = "lint"
+top_module = "soc_top"
+filelists = ["rtl/lint_extra.f"]
+lib_search_paths = ["libs/lint", "$PDK_ROOT/lib"]
+lib_names = ["stdcells.lib", "sram.libdb"]
+
+[targets.sim]
+kind = "sim"
+top_module = "tb_top"
+filelists = ["tb/sim.f"]
+lib_search_paths = ["libs/sim"]
+lib_names = ["stdcells.v", "sram.sv"]
+
+# Optional custom tool paths can be overridden via environment variables (`eval "$(./bin/veda env)"`):
+#   VPLATFORM_VERICORE_BIN      -> vericore-cli path
+#   VERICORE_FORMATTER_DIR      -> verible-verilog-format / slang-format directory
+#   VERICORE_YOSYS_DIR          -> yosys / sby / yosys-smtbmc directory
+#   VERICORE_YOSYS_SLANG        -> 1 (when yosys slang.so plugin is available)
+#   VERICORE_FORMAL_SOLVER_DIR  -> rIC3 / btormc / bitwuzla / z3 directory
+#   VERICORE_VHDL_WORKER        -> external JSON VHDL worker binary
+#   VERICORE_GHDL               -> optional local ghdl binary
+#   VEDA_FSDB_BRIDGE_BIN        -> tools/wrappers/veda-fsdb-bridge

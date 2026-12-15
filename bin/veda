@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# VEDA CLI (`bin/veda`) — Turnkey EDA Workbench & RTL Signoff Suite.
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
+# shellcheck source=../manifests/versions.env
+source "${REPO_ROOT}/manifests/versions.env"
+
+usage() {
+    cat <<EOF
+VEDA v${VEDA_VERSION} — Turnkey RTL Workbench, Incremental Signoff & Waveform Debug Suite
+
+Usage:
+  veda doctor [--json]               Inspect VPlatform, CI-VeriCore, and 16 enhancement tools
+  veda sync [--check]                Verify (or update) pinned VPlatform & CI-VeriCore submodules
+  veda env                           Print shell 'export' statements wiring mounted tool paths
+  veda fetch-tools [options]         Fetch/stage tools (--download | --scope pack|engine|local-vhdl)
+  veda assemble [options]            Build portable VEDA dual-pack (--dry-run | --full | --headless)
+  veda launch [args...]              Launch assembled VEDA workbench with wired environment
+  veda gates [--job <name>]          Run local verification gate suite
+  veda --version | --help            Show version or usage
+EOF
+}
+
+cmd_sync() {
+    local check_only=0
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --check) check_only=1; shift ;;
+            -h|--help) echo "Usage: veda sync [--check]"; return 0 ;;
+            *) echo "error: unknown sync argument: $1" >&2; return 2 ;;
+        esac
+    done
+
+    local vp_sha vc_sha
+    vp_sha="$(git -C "${REPO_ROOT}/components/VPlatform" rev-parse HEAD 2>/dev/null || echo MISSING)"
+    vc_sha="$(git -C "${REPO_ROOT}/components/CI-VeriCore" rev-parse HEAD 2>/dev/null || echo MISSING)"
+
+    if [[ "${check_only}" -eq 1 ]]; then
+        local bad=0
+        if [[ "${vp_sha}" != "${VPLATFORM_COMMIT_SHA}" ]]; then
+            echo "error: components/VPlatform at '${vp_sha}', expected pinned ${VPLATFORM_BRANCH} (v${VPLATFORM_VERSION}) '${VPLATFORM_COMMIT_SHA}'" >&2
+            bad=1
+        fi
+        if [[ "${vc_sha}" != "${VERICORE_COMMIT_SHA}" ]]; then
+            echo "error: components/CI-VeriCore at '${vc_sha}', expected pinned ${VERICORE_BRANCH} (v${VERICORE_VERSION}) '${VERICORE_COMMIT_SHA}'" >&2
+            bad=1
+        fi
+        if [[ "${bad}" -ne 0 ]]; then
+            return 1
+        fi
+        echo "submodules sync OK:"
+        echo "  VPlatform   v${VPLATFORM_VERSION} (${VPLATFORM_BRANCH} @ ${vp_sha})"
+        echo "  CI-VeriCore v${VERICORE_VERSION} (${VERICORE_BRANCH} @ ${vc_sha})"
+        return 0
+    fi
+
+    git -C "${REPO_ROOT}" submodule sync --recursive
+    git -C "${REPO_ROOT}" submodule update --init --recursive
+    echo "submodules synchronized to pinned commits."
+}
+
+cmd_launch() {
+    eval "$(node "${REPO_ROOT}/scripts/toolchain-doctor.mjs" --env --root "${REPO_ROOT}")"
+    local arch bundle_launcher vp_launcher
+    arch="$(uname -m)"
+    bundle_launcher="${REPO_ROOT}/dist/veda-${VEDA_VERSION}-linux-${arch}/veda"
+    vp_launcher="${REPO_ROOT}/components/VPlatform/packaging/runtime/out/vplatform-${VPLATFORM_VERSION}-linux-${arch}/vplatform"
+    if [[ -x "${bundle_launcher}" ]]; then
+        exec "${bundle_launcher}" "$@"
+    elif [[ -x "${vp_launcher}" ]]; then
+        exec "${vp_launcher}" "$@"
+    else
+        echo "VEDA portable bundle not yet built on this host." >&2
+        echo "Build it first with:  ./bin/veda assemble --full" >&2
+        echo "Or inspect status:    ./bin/veda doctor" >&2
+        return 2
+    fi
+}
+
+if [[ $# -eq 0 ]]; then
+    usage
+    exit 0
+fi
+
+SUBCMD="$1"
+shift
+
+case "${SUBCMD}" in
+    doctor)
+        exec node "${REPO_ROOT}/scripts/toolchain-doctor.mjs" --root "${REPO_ROOT}" "$@"
+        ;;
+    env)
+        exec node "${REPO_ROOT}/scripts/toolchain-doctor.mjs" --env --root "${REPO_ROOT}" "$@"
+        ;;
+    sync)
+        cmd_sync "$@"
+        ;;
+    fetch-tools)
+        exec bash "${REPO_ROOT}/scripts/fetch-tools.sh" "$@"
+        ;;
+    assemble)
+        exec bash "${REPO_ROOT}/scripts/assemble-veda.sh" "$@"
+        ;;
+    launch)
+        cmd_launch "$@"
+        ;;
+    gates)
+        exec bash "${REPO_ROOT}/scripts/gates.sh" "$@"
+        ;;
+    --version|-V|version)
+        echo "VEDA ${VEDA_VERSION} (VPlatform ${VPLATFORM_VERSION}@${VPLATFORM_COMMIT_SHA:0:7} + CI-VeriCore ${VERICORE_VERSION}@${VERICORE_COMMIT_SHA:0:7})"
+        ;;
+    --help|-h|help)
+        usage
+        ;;
+    *)
+        echo "error: unknown subcommand '${SUBCMD}'" >&2
+        usage >&2
+        exit 2
+        ;;
+esac

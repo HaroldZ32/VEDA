@@ -1,0 +1,344 @@
+# Machine-readable catalog of VEDA's core engines and 16 supported external enhancement tools.
+# Audited by `scripts/check-manifests.mjs` and verified against upstream submodules by `tests/integrator.test.mjs`.
+
+schema_version = 1
+
+[suite]
+name = "VEDA"
+version = "0.1.0"
+license = "MIT"
+architecture = "turnkey-eda-suite"
+description = "Turnkey RTL workbench, incremental static signoff, auto-formal verification, and waveform debug suite"
+
+# =============================================================================
+# Core Integrated Submodules (official releases)
+# =============================================================================
+
+[[submodules]]
+id = "vplatform"
+name = "VPlatform"
+path = "components/VPlatform"
+url = "https://github.com/HaroldZ32/VPlatform.git"
+branch = "main"
+commit = "fe6afa7b9cdbcc552af43ad0a18af26950c63ff8"
+version = "0.1.1"
+spdx_license = "MIT"
+mount_scope = "core-submodule"
+coupling_mode = "os-subprocess"
+role = "Cordis + Dockview micro-kernel workbench (Monaco VEdit, ChipInsight, Schematic, Waveform, Git/SVN 3-way merge, RE2 Search, Terminal, AI Fixer, FIM), zero-port Rust host, and portable CentOS 7.9+ Linux runtime"
+
+[[submodules]]
+id = "ci-vericore"
+name = "CI-VeriCore"
+path = "components/CI-VeriCore"
+url = "https://github.com/HaroldZ32/CI-VeriCore.git"
+branch = "main"
+commit = "e66e3d179bbf31e0a980b11e2cdf091697cc29e1"
+version = "0.1.2"
+spdx_license = "LGPL-2.1-only"
+mount_scope = "engine-daemon"
+coupling_mode = "os-subprocess"
+ipc_contract = "jsonrpc-unix-socket"
+env_mode = "platform-bundled"
+replaceable_env_var = "VPLATFORM_VERICORE_BIN"
+role = "Sub-second incremental SV/Verilog/VHDL-2008 RTL Lint (68 rules), native LSP 3.17, hierarchy, Graph-RCA, .vcw.toml waivers, .libdb, .vcilm, baseline-diff, and Tier-3 Auto-Formal engine"
+
+# =============================================================================
+# 16 Supported Enhancement Tools & Runtime Mounts
+# =============================================================================
+
+# --- Desktop Runtime & Compiler Frontend Cache ---
+
+[[tools]]
+id = "electron-runtime"
+display_name = "Electron Desktop Micro-Client Runtime"
+domain = "desktop-runtime"
+binaries = ["electron"]
+spdx_license = "MIT"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/VPlatform/packaging/runtime/stage-electron.sh"
+mount_slot = "tools/packs/electron"
+env_vars = ["VPLATFORM_ELECTRON_BIN", "VPLATFORM_ELECTRON_DIR"]
+version_args = ["--version"]
+used_by = ["VPlatform"]
+purpose = "Zero-port portable Linux desktop shell (Electron v33.4.11 with isolated GUI syslib closure for CentOS 7.9+)"
+
+[[tools]]
+id = "libslang-source"
+display_name = "libslang SV2023 Compiler Frontend"
+domain = "sv-frontend"
+binaries = ["slang"]
+spdx_license = "MIT"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "file-artifact-vcd-fst-sarif"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/scripts/fetch-slang.sh"
+mount_slot = "tools/packs/slang"
+env_vars = ["VERICORE_SLANG_PREFIX", "VERICORE_SLANG_TARBALL", "VERICORE_SLANG_CACHE_DIR"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "SHA-256-pinned offline source cache for libslang v12.2 powering CI-VeriCore IEEE 1800-2023 SystemVerilog elaboration"
+
+# --- SystemVerilog Formatters ---
+
+[[tools]]
+id = "verible-format"
+display_name = "Verible Verilog Formatter"
+domain = "hdl-format"
+binaries = ["verible-verilog-format"]
+spdx_license = "Apache-2.0"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-lsp/src/formatter.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_FORMATTER", "VERICORE_FORMATTER_DIR"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "Primary SystemVerilog/Verilog formatter invoked by CI-VeriCore LSP formatting and VEdit"
+
+[[tools]]
+id = "slang-format"
+display_name = "Slang SystemVerilog Formatter"
+domain = "hdl-format"
+binaries = ["slang-format"]
+spdx_license = "MIT"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-lsp/src/formatter.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_FORMATTER", "VERICORE_FORMATTER_DIR"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "Alternative IEEE 1800-2023 SystemVerilog formatter in CI-VeriCore formatter discovery"
+
+# --- Tier-3 Auto-Formal Synthesis & Solvers ---
+
+[[tools]]
+id = "yosys"
+display_name = "Yosys Open Synthesis Suite & yosys-smtbmc"
+domain = "formal"
+binaries = ["yosys", "yosys-smtbmc"]
+spdx_license = "ISC"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "file-artifact-vcd-fst-sarif"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-formal/src/discovery.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_YOSYS", "VERICORE_YOSYS_DIR"]
+version_args = ["-V"]
+used_by = ["CI-VeriCore"]
+purpose = "Synthesizes RTL into BTOR2/SMT2 for CI-VeriCore Tier-3 Auto-Formal bounded checks and false-comb-loop refutation"
+
+[[tools]]
+id = "yosys-slang"
+display_name = "Yosys-Slang SV Frontend Plugin (slang.so)"
+domain = "formal"
+binaries = ["yosys"]
+spdx_license = "MIT"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-formal/src/discovery.rs"
+mount_slot = "tools/packs/permissive/share/yosys/plugins"
+env_vars = ["VERICORE_YOSYS_SLANG"]
+version_args = ["-q", "-m", "slang", "-p", "help read_slang"]
+used_by = ["CI-VeriCore"]
+purpose = "Full SystemVerilog-2017/2023 read_slang frontend plugin automatically detected by CI-VeriCore formal flows"
+
+[[tools]]
+id = "symbiyosys"
+display_name = "SymbiYosys (sby) Formal Orchestrator"
+domain = "formal"
+binaries = ["sby"]
+spdx_license = "ISC"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "file-artifact-vcd-fst-sarif"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-formal/src/discovery.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_YOSYS", "VERICORE_YOSYS_DIR"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "Standalone formal verification frontend supported alongside Yosys in CI-VeriCore Tier-3 Auto-Formal"
+
+[[tools]]
+id = "ric3"
+display_name = "rIC3 Hardware IC3/PDR Model Checker"
+domain = "formal"
+binaries = ["rIC3", "ric3"]
+spdx_license = "Apache-2.0 OR MIT"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "file-artifact-vcd-fst-sarif"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-formal/src/discovery.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_FORMAL_SOLVER", "VERICORE_FORMAL_SOLVER_DIR"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "High-speed Rust bit-level IC3/PDR hardware model checker (primary solver in CI-VeriCore)"
+
+[[tools]]
+id = "boolector"
+display_name = "BtorMC (Boolector Model Checker)"
+domain = "formal"
+binaries = ["btormc"]
+spdx_license = "MIT"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "file-artifact-vcd-fst-sarif"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-formal/src/discovery.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_FORMAL_SOLVER", "VERICORE_FORMAL_SOLVER_DIR"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "Word-level BTOR2 bounded model checker generating counterexample VCD traces"
+
+[[tools]]
+id = "bitwuzla"
+display_name = "Bitwuzla SMT Solver"
+domain = "formal"
+binaries = ["bitwuzla"]
+spdx_license = "MIT"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-formal/src/discovery.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_FORMAL_SOLVER", "VERICORE_FORMAL_SOLVER_DIR"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "Bit-vector and array SMT solver for CI-VeriCore Tier-3 Auto-Formal"
+
+[[tools]]
+id = "z3"
+display_name = "Z3 SMT Theorem Prover"
+domain = "formal"
+binaries = ["z3"]
+spdx_license = "MIT"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-formal/src/discovery.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_FORMAL_SOLVER", "VERICORE_FORMAL_SOLVER_DIR"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "General-purpose SMT2 theorem prover backing yosys-smtbmc and formal assertion proofs"
+
+# --- Mixed-Language VHDL, Waveform, VCS & Enterprise Host Tools ---
+
+[[tools]]
+id = "vericore-vhdl-worker"
+display_name = "External JSON VHDL Analysis Worker"
+domain = "vhdl"
+binaries = ["vericore-vhdl-worker", "rust_hdl_worker"]
+spdx_license = "MIT OR Apache-2.0"
+mount_scope = "bundled-pack"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "platform-bundled"
+bundle_by_default = true
+upstream_hook = "components/CI-VeriCore/crates/vericore-vhdl/src/discovery.rs"
+mount_slot = "tools/packs/permissive/bin"
+env_vars = ["VERICORE_VHDL_WORKER"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore"]
+purpose = "Optional external JSON VHDL worker supplementing CI-VeriCore's built-in pure-Rust VHDL-2008 parser"
+
+[[tools]]
+id = "subversion-and-ssh"
+display_name = "Host Subversion (SVN) & OpenSSH Client"
+domain = "vcs-remote"
+binaries = ["svn", "ssh"]
+spdx_license = "Apache-2.0 AND BSD-2-Clause"
+mount_scope = "host-tool"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "host-clean"
+bundle_by_default = false
+upstream_hook = "components/VPlatform/crates/vp-vcs/src/runner.rs"
+mount_slot = "host-path"
+env_vars = ["PATH"]
+version_args = ["--version"]
+used_by = ["VPlatform"]
+purpose = "Host SVN CLI powering visual diff and 3-way conflict merging, plus OpenSSH zero-port --stdio-mux remote sessions"
+
+[[tools]]
+id = "surfer-wcp"
+display_name = "Surfer Waveform Viewer (WCP Companion)"
+domain = "waveform"
+binaries = ["surfer"]
+spdx_license = "MPL-2.0"
+mount_scope = "engine-daemon"
+coupling_mode = "os-subprocess"
+ipc_contract = "wcp-json"
+env_mode = "host-clean"
+bundle_by_default = true
+upstream_hook = "components/VPlatform/packages/plugin-waveform/src/wcpBridge.ts"
+mount_slot = "tools/packs/surfer/bin"
+env_vars = ["VEDA_SURFER_BIN"]
+version_args = ["--version"]
+used_by = ["VPlatform"]
+purpose = "Optional external WCP waveform viewer synchronized with VPlatform plugin-waveform cursor and hierarchy"
+
+[[tools]]
+id = "ghdl-and-host-git"
+display_name = "GHDL VHDL-2008 Analyzer & Host Git CLI"
+domain = "vhdl-vcs"
+binaries = ["ghdl", "git"]
+spdx_license = "GPL-2.0-or-later AND GPL-2.0-only"
+mount_scope = "local-tool"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "host-clean"
+bundle_by_default = false
+upstream_hook = "components/CI-VeriCore/crates/vericore-vhdl/src/discovery.rs"
+mount_slot = "~/.veda/local-tools/bin"
+env_vars = ["VERICORE_GHDL", "PATH"]
+version_args = ["--version"]
+used_by = ["CI-VeriCore", "VPlatform"]
+purpose = "Optional external `ghdl -a` VHDL semantic analyzer (CI-VeriCore) and host `git` CLI (VPlatform vp-vcs)"
+
+[[tools]]
+id = "commercial-eda-host"
+display_name = "Host Commercial EDA Suite (fsdb2vcd / Verdi / SpyGlass / VCS / Xcelium / LSF)"
+domain = "commercial-eda"
+binaries = ["fsdb2vcd", "verdi", "spyglass", "vcs", "xrun", "bsub"]
+spdx_license = "Proprietary"
+mount_scope = "host-tool"
+coupling_mode = "os-subprocess"
+ipc_contract = "cli-stdio-pipes"
+env_mode = "host-clean"
+bundle_by_default = false
+upstream_hook = "components/VPlatform/crates/vp-wave/src/external_backend.rs"
+mount_slot = "tools/wrappers/veda-fsdb-bridge"
+env_vars = ["VEDA_FSDB2VCD_BIN", "VERDI_HOME", "VCS_HOME", "SPYGLASS_HOME", "PATH"]
+version_args = ["-help"]
+used_by = ["VPlatform", "CI-VeriCore"]
+purpose = "Host commercial EDA interop in HostCleanEnv: .fsdb waveforms via veda-fsdb-bridge, SpyGlass baseline-diff, and VCS/Verdi/Xcelium/LSF in built-in PTY terminal"

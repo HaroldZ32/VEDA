@@ -1,0 +1,22 @@
+{
+  "name": "veda",
+  "version": "0.1.0",
+  "description": "VEDA — Turnkey EDA workbench, incremental RTL signoff, formal verification, and waveform debug suite powered by VPlatform and CI-VeriCore",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HaroldZ32/VEDA.git"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "doctor": "node scripts/toolchain-doctor.mjs",
+    "check:manifests": "node scripts/check-manifests.mjs",
+    "check:docs": "node scripts/check-bilingual-docs.mjs",
+    "gates": "bash scripts/gates.sh --job all"
+  }
+}

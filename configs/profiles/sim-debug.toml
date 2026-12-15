@@ -1,0 +1,21 @@
+# VEDA / VPlatform Profile: sim-debug
+# Waveform & schematic joint debugging with wellen VCD/FST/GHW engine, WCP Surfer bridge, and clean-room FSDB sidecar slot.
+
+[profile]
+id = "sim-debug"
+name = "Waveform & Schematic Debug"
+description = "Joint RTL source, schematic live-value annotation, and waveform trace inspection (VCD/FST/GHW + external FSDB bridge)"
+
+[plugins]
+enabled = [
+  "plugin-workspace",
+  "plugin-vedit",
+  "plugin-schematic",
+  "plugin-waveform",
+  "plugin-terminal",
+  "vp-plugin-vericore",
+]
+
+[isolation]
+enforce_zero_port = true
+enforce_host_clean_for_commercial = true

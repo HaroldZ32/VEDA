@@ -1,0 +1,36 @@
+# Build, packaging & staged tool outputs (never commit binaries into Git)
+/build/
+/dist/
+/tools/packs/*
+!/tools/packs/.gitkeep
+*.vpext
+*.tar.zst
+*.tar.gz
+*.AppImage
+*.tsbuildinfo
+node_modules/
+
+# Local scratch evidence, caches & private planning docs
+/evidence/local-*/
+.internal/
+.cache/
+.codegraph/
+.mpd/
+.pnpm-store/
+
+# Proprietary vendor EDA inputs, waveform dumps & secrets (clean-room hygiene)
+*.lib
+*.libdb
+*.fsdb
+*.vcd
+*.fst
+.env
+.env.*
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+__pycache__/
+*.pyc
